@@ -1,4 +1,4 @@
-import type { Product } from "../../_types/product";
+import type { Product } from "@/types/product";
 import ProductArtwork from "./ProductArtwork";
 
 interface ProductCardProps {
@@ -7,7 +7,10 @@ interface ProductCardProps {
   onAdd?: (product: Product) => void;
 }
 
-const priceFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const priceFormat = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   return (
@@ -20,9 +23,13 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
       </div>
 
       <div className="flex flex-1 flex-col p-[1.125rem]">
-        <h3 className="font-slab text-[1.0625rem] font-semibold text-forest-deep">{product.name}</h3>
+        <h3 className="font-slab text-[1.0625rem] font-semibold text-forest-deep">
+          {product.name}
+        </h3>
         <p className="mt-1 text-[13px] text-muted">{product.description}</p>
-        <p className="mt-2 text-[11px] text-muted italic">Availability confirmed when ordering</p>
+        <p className="mt-2 text-[11px] text-muted italic">
+          Availability confirmed when ordering
+        </p>
 
         <div className="mt-auto flex items-center justify-between pt-5">
           <span className="font-slab text-lg font-semibold text-forest-deep">

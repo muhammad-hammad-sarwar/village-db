@@ -1,4 +1,4 @@
-import type { FilterGroup, Product } from "../../_types/product";
+import type { FilterGroup, Product } from "@/types/product";
 import CheckboxGroup from "./CheckboxGroup";
 import FilterSection from "./FilterSection";
 import { emptyFilters, type Filters } from "./filters";
@@ -27,10 +27,17 @@ export default function FilterSidebar({
       <CheckboxGroup
         options={options.map((value) => ({
           value,
-          count: showCount ? products.filter((p) => p[key] === value).length : undefined,
+          count: showCount
+            ? products.filter((p) => p[key] === value).length
+            : undefined,
         }))}
         selected={filters.selected[key] ?? []}
-        onChange={(next) => onChange({ ...filters, selected: { ...filters.selected, [key]: next } })}
+        onChange={(next) =>
+          onChange({
+            ...filters,
+            selected: { ...filters.selected, [key]: next },
+          })
+        }
       />
     </FilterSection>
   );
@@ -41,7 +48,9 @@ export default function FilterSidebar({
   return (
     <div>
       <div className="flex items-center justify-between pb-5">
-        <h2 className="font-slab text-lg font-semibold text-forest-deep">{title}</h2>
+        <h2 className="font-slab text-lg font-semibold text-forest-deep">
+          {title}
+        </h2>
         <button
           type="button"
           onClick={() => onChange(emptyFilters)}
@@ -65,7 +74,9 @@ export default function FilterSidebar({
                 aria-label={`${key === "min" ? "Minimum" : "Maximum"} price`}
                 placeholder={key === "min" ? "Min" : "Max"}
                 value={filters[key]}
-                onChange={(e) => onChange({ ...filters, [key]: e.target.value })}
+                onChange={(e) =>
+                  onChange({ ...filters, [key]: e.target.value })
+                }
                 className="w-full min-w-0 rounded-chip border border-line bg-white px-2.5 py-2 text-[13px]"
               />
             </div>
