@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import Breadcrumbs from "../_components/ui/Breadcrumbs";
+import { Eyebrow } from "../_components/common/Hero";
+import { products } from "@/lib/product";
+import ShopCatalog from "../_components/shop/ShopCatalog";
+import BulkOrderBanner from "../_components/common/BulkOrderBanner";
+import RelatedProducts from "../_components/common/RelatedProducts";
+
+export const metadata: Metadata = {
+  title: "Shop All",
+  description:
+    "From everyday essentials to your favorite treats, discover everything Village DB Food Mart has to offer.",
+};
+
+export default function ShopPage() {
+  return (
+    <div className="container-page pt-5 pb-20">
+      <Breadcrumbs
+        items={[{ label: "Home", href: "/" }, { label: "Shop All" }]}
+      />
+
+      <header className="mt-8 mb-16 max-w-2xl">
+        <Eyebrow>Explore our store</Eyebrow>
+        <h1 className="heading-section mt-4 font-bold!">Shop All Products</h1>
+        <p className="mt-3 max-w-156 leading-relaxed text-muted">
+          From everyday essentials to your favorite treats, discover everything
+          Village DB Food Mart has to offer.
+        </p>
+      </header>
+
+      <ShopCatalog products={products} />
+
+      <div className="mt-24 space-y-20">
+        <BulkOrderBanner />
+        <RelatedProducts products={products.slice(0, 4)} />
+      </div>
+    </div>
+  );
+}
