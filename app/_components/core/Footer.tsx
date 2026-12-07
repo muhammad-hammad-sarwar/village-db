@@ -43,14 +43,13 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
 ];
 
 const headingCls =
-  "text-[10px] font-medium uppercase tracking-[0.22em] text-[#F4EBD8]/50";
-const linkCls =
-  "text-[13px] text-[#F4EBD8]/80 transition-colors hover:text-white";
+  "text-[10px] font-medium uppercase tracking-[0.22em] text-cream/50";
+const linkCls = "text-[13px] text-cream/80 transition-colors hover:text-white";
 
 export default async function Footer() {
   return (
-    <footer className="w-full bg-[#102D20] font-sans">
-      <div className="mx-auto max-w-[1216px] px-4 pt-14 xl:px-0 lg:pt-[60px]">
+    <footer className="w-full bg-forest-deep font-sans">
+      <div className="mx-auto max-w-page px-4 pt-14 xl:px-0 lg:pt-15">
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-3 lg:grid-cols-[1.35fr_1fr_1fr_1fr_1.1fr]">
           {/* Brand */}
           <div className="col-span-2 md:col-span-3 lg:col-span-1">
@@ -64,10 +63,10 @@ export default async function Footer() {
                 alt="Village DB Food Mart"
                 width={201}
                 height={67}
-                className="h-[44px] w-auto"
+                className="h-11 w-auto"
               />
             </Link>
-            <p className="mt-5 max-w-[210px] text-[13px] leading-6 text-[#F4EBD8]/70">
+            <p className="mt-5 max-w-52.5 text-[13px] leading-6 text-cream/70">
               Your neighborhood destination for everyday essentials, favorite
               snacks and freshly prepared food.
             </p>
@@ -91,7 +90,7 @@ export default async function Footer() {
           {/* Visit us */}
           <div>
             <h3 className={headingCls}>Visit us</h3>
-            <address className="mt-5 flex flex-col gap-3.5 text-[13px] not-italic leading-6 text-[#F4EBD8]/80">
+            <address className="mt-5 flex flex-col gap-3.5 text-[13px] not-italic leading-6 text-cream/80">
               <p>
                 Store address placeholder
                 <br />

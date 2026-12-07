@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import BulkOrderBanner from "../../_components/common/BulkOrderBanner";
-import ExploreCategories from "../../_components/common/ExploreCategories";
-import CategoryHero from "../../_components/shop/CategoryHero";
-import ProductCatalog from "../../_components/shop/ProductCatalog";
-import SnacksHeroArt from "../../_components/shop/SnacksHeroArt";
 import { categoryPages } from "@/lib/categoryPages";
 import { exploreCategories } from "@/lib/exploreCategories";
 import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
+import CategoryHero from "@/app/_components/shop/CategoryHero";
+import SnacksHeroArt from "@/app/_components/shop/SnacksHeroArt";
+import ProductCatalog from "@/app/_components/shop/ProductCatalog";
+import BulkOrderBanner from "@/app/_components/common/BulkOrderBanner";
+import ExploreCategories from "@/app/_components/common/ExploreCategories";
 
 // export const dynamicParams = false;
 

@@ -106,3 +106,7 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
 }
+
+@utility form-input {
+  @apply w-full rounded-control border border-line bg-paper px-4 py-3 text-sm text-ink outline-none transition-all placeholder:text-muted/70 focus:border-forest focus:ring-2 focus:ring-forest/10;
+}

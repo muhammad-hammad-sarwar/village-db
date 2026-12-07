@@ -53,9 +53,30 @@ export type PackType =
   | "Family Size"
   | "Variety Packs";
 
+export interface ProductImage {
+  /** Path under /public, e.g. /products/chocolate-bar/1.webp */
+  src: string;
+  alt: string;
+}
+
+export interface ProductDetail {
+  label: string;
+  value: string;
+}
+
+export interface ProductSeo {
+  /** Without the site suffix. The layout title template adds " | Village DB Food Mart" */
+  title?: string;
+  /** Aim for 120-155 characters */
+  description?: string;
+  keywords?: string[];
+}
+
 export interface Product {
+  /** Also used as the URL slug: /shop/[id] */
   id: string;
   name: string;
+  /** Short card subtitle, e.g. "Rich milk chocolate · 50g" */
   description: string;
   price: number;
   /** Short label shown on the card image */
@@ -63,9 +84,22 @@ export interface Product {
   category: Category;
   brand: Brand;
   type: ProductType;
+  /** Illustration used by product cards */
   art: ProductArt;
   subcategory?: Subcategory;
   packType?: PackType;
+
+  /** First image is the hero and the og:image */
+  images: ProductImage[];
+  /** e.g. "Individual Pack · 50g". Falls back to the part of `description` after "·" */
+  packLabel?: string;
+  /** One-line intro under the title. Falls back to `description` */
+  tagline?: string;
+  /** Description tab. Falls back to `description` */
+  longDescription?: string;
+  /** Extra rows for a future Product Details tab (ingredients, storage, etc.) */
+  details?: ProductDetail[];
+  seo?: ProductSeo;
 }
 
 /** Product fields that can be used as a checkbox filter or a tab */

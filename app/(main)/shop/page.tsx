@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Breadcrumbs from "../_components/ui/Breadcrumbs";
 import { Eyebrow } from "../_components/common/Hero";
-import { products } from "@/lib/product";
+import { products } from "@/lib/products";
 import ShopCatalog from "../_components/shop/ShopCatalog";
 import BulkOrderBanner from "../_components/common/BulkOrderBanner";
 import RelatedProducts from "../_components/common/RelatedProducts";

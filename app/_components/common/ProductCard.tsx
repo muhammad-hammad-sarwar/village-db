@@ -1,5 +1,6 @@
 import type { Product } from "@/types/product";
 import ProductArtwork from "./ProductArtwork";
+import Link from "next/link";
 
 interface ProductCardProps {
   product: Product;
@@ -14,37 +15,48 @@ const priceFormat = new Intl.NumberFormat("en-US", {
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
-      <div className="relative flex aspect-square items-center justify-center bg-gradient-to-br from-[#f7f1e1] to-[#ede2c7]">
-        <span className="absolute top-3 left-3 rounded-pill border border-line bg-paper/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-forest-deep uppercase">
-          {product.badge}
-        </span>
-        <ProductArtwork name={product.art} className="w-[57%]" />
-      </div>
-
-      <div className="flex flex-1 flex-col p-[1.125rem]">
-        <h3 className="font-slab text-[1.0625rem] font-semibold text-forest-deep">
-          {product.name}
-        </h3>
-        <p className="mt-1 text-[13px] text-muted">{product.description}</p>
-        <p className="mt-2 text-[11px] text-muted italic">
-          Availability confirmed when ordering
-        </p>
-
-        <div className="mt-auto flex items-center justify-between pt-5">
-          <span className="font-slab text-lg font-semibold text-forest-deep">
-            {priceFormat.format(product.price)}
+    <Link
+      href={`/shop/${product.category
+        ?.replace(/&/g, "")
+        .trim()
+        .replace(/\s+/g, "-")
+        .toLowerCase()}/${product.name
+        ?.trim()
+        .replace(/\s+/g, "-")
+        .toLowerCase()}`}
+    >
+      <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
+        <div className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#f7f1e1] to-[#ede2c7]">
+          <span className="absolute top-3 left-3 rounded-pill border border-line bg-paper/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-forest-deep uppercase">
+            {product.badge}
           </span>
-          <button
-            type="button"
-            onClick={onAdd ? () => onAdd(product) : undefined}
-            aria-label={`Add ${product.name} to cart`}
-            className="grid size-9 cursor-pointer place-items-center rounded-pill bg-forest text-xl leading-none text-white transition-colors hover:bg-forest-soft"
-          >
-            +
-          </button>
+          <ProductArtwork name={product.art} className="w-[57%]" />
         </div>
-      </div>
-    </article>
+
+        <div className="flex flex-1 flex-col p-4.5">
+          <h3 className="font-slab text-[1.0625rem] font-semibold text-forest-deep">
+            {product.name}
+          </h3>
+          <p className="mt-1 text-[13px] text-muted">{product.description}</p>
+          <p className="mt-2 text-[11px] text-muted italic">
+            Availability confirmed when ordering
+          </p>
+
+          <div className="mt-auto flex items-center justify-between pt-5">
+            <span className="font-slab text-lg font-semibold text-forest-deep">
+              {priceFormat.format(product.price)}
+            </span>
+            <button
+              type="button"
+              onClick={onAdd ? () => onAdd(product) : undefined}
+              aria-label={`Add ${product.name} to cart`}
+              className="grid size-9 cursor-pointer place-items-center rounded-pill bg-forest text-xl leading-none text-white transition-colors hover:bg-forest-soft"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </article>
+    </Link>
   );
 }

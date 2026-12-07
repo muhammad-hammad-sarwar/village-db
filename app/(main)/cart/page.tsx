@@ -1,11 +1,11 @@
 // app/cart/page.tsx  (UI only — uses mock data from _lib/cart.ts)
 import type { Metadata } from "next";
-import Breadcrumbs from "../_components/ui/Breadcrumbs";
-import CartItemsPanel from "../_components/cart/CartItemsPanel";
+import Breadcrumbs from "../../_components/ui/Breadcrumbs";
+import CartItemsPanel from "../../_components/cart/CartItemsPanel";
 import { cartCount, cartSubtotal, DEMO_ITEMS } from "@/lib/cart";
-import FulfillmentChoice from "../_components/cart/FulfillmentChoice";
-import BulkOrderBanner from "../_components/cart/BulkOrderBanner";
-import OrderSummary from "../_components/cart/OrderSummary";
+import FulfillmentChoice from "../../_components/cart/FulfillmentChoice";
+import BulkOrderBanner from "../../_components/cart/BulkOrderBanner";
+import OrderSummary from "../../_components/cart/OrderSummary";
 
 export const metadata: Metadata = {
   title: "Shopping Cart",

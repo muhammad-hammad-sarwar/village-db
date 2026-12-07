@@ -2,14 +2,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import Hero, { HeroMedia } from "../_components/common/Hero";
-import { ArrowRight } from "../_components/ui/icons";
+import Hero, { HeroMedia } from "../../_components/common/Hero";
+import { ArrowRight } from "../../_components/ui/icons";
 import VisitCta from "../about/VisitCta";
-import Breadcrumbs from "../_components/ui/Breadcrumbs";
-import ContactMethods from "../_components/contact/ContactMethods";
-import ContactForm from "../_components/contact/ContactForm";
-import FaqAccordion from "../_components/contact/FaqAccordion";
-import StoreVisit from "../_components/contact/StoreVisit";
+import Breadcrumbs from "../../_components/ui/Breadcrumbs";
+import ContactMethods from "../../_components/contact/ContactMethods";
+import ContactForm from "../../_components/contact/ContactForm";
+import FaqAccordion from "../../_components/contact/FaqAccordion";
+import StoreVisit from "../../_components/contact/StoreVisit";
 
 export const metadata: Metadata = { title: "Contact Us" };
 

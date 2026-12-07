@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type SubmitEvent, type ReactNode } from "react";
 import Field, { controlClass } from "../ui/Field";
 import SectionHeading from "../ui/SectionHeading";
 import { ArrowRight, CheckIcon, ChevronDown, LockIcon } from "lucide-react";
@@ -81,7 +81,7 @@ export default function ContactForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
@@ -149,7 +149,7 @@ export default function ContactForm() {
               className="relative mt-10 space-y-6"
             >
               {/* Honeypot — hidden from people, bots tend to fill it */}
-              <div aria-hidden className="absolute -left-[9999px]">
+              <div aria-hidden className="absolute left-[-9999px]">
                 <label>
                   Website
                   <input

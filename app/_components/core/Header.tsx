@@ -25,6 +25,21 @@ function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+// /** Returns the href of the single most specific nav item matching the path. */
+function getActiveHref(pathname: string, items: NavItem[]): string | null {
+  const matches = items.filter(({ href }) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`),
+  );
+
+  if (matches.length === 0) return null;
+
+  return matches.reduce((best, item) =>
+    item.href.length > best.href.length ? item : best,
+  ).href;
+}
+
 const BulkIcon = () => (
   <svg
     width="13"
@@ -67,12 +82,12 @@ function SearchForm({ className = "" }: { className?: string }) {
       <input
         type="search"
         placeholder="Search snacks, groceries, and more..."
-        className="h-11 w-full rounded-full border border-[#E8E3D9] bg-white py-3 pl-11 pr-12 text-sm text-[#292923] placeholder:text-[#77766F] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#173D2B]/40"
+        className="h-11 w-full rounded-full border border-line bg-white py-3 pl-11 pr-12 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
       />
       <button
         type="submit"
         aria-label="Search"
-        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#173D2B] transition-colors hover:bg-[#102D20]"
+        className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-forest transition-colors hover:bg-forest-deep"
       >
         <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden>
           <path
@@ -90,6 +105,8 @@ function SearchForm({ className = "" }: { className?: string }) {
 
 export default function Header({ cartCount = 0 }: { cartCount?: number }) {
   const pathname = usePathname() ?? "/";
+  const activeHref = getActiveHref(pathname, NAV_ITEMS);
+
   const bulkActive = isActivePath(pathname, BULK_HREF);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -121,10 +138,10 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
   }, []);
 
   return (
-    <header className="w-full bg-[#FAF8F2] font-sans">
+    <header className="w-full bg-paper font-sans">
       {/* Announcement bar */}
-      <div className="flex min-h-[30px] items-center justify-center bg-[#762D35] px-4 py-1.5">
-        <p className="text-center text-[10px] font-medium uppercase tracking-[0.14em] text-[#F4EBD8] sm:text-[11px] sm:tracking-[0.18em]">
+      <div className="flex min-h-[30px] items-center justify-center bg-maroon px-4 py-1.5">
+        <p className="text-center text-[10px] font-medium uppercase tracking-[0.14em] text-cream sm:text-[11px] sm:tracking-[0.18em]">
           ✓ Your neighborhood store for everyday essentials &amp; fresh
           favorites
         </p>
@@ -141,7 +158,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
               onClick={() => setMenuOpen(true)}
-              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-[#102D20] transition-colors hover:bg-[#F4EBD8] lg:hidden"
+              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-forest-deep transition-colors hover:bg-cream lg:hidden"
             >
               <svg
                 width="22"
@@ -180,7 +197,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
             <Link
               href="/account"
               aria-label="Account"
-              className="flex h-[42px] w-[42px] items-center justify-center rounded-xl transition-colors hover:bg-[#F4EBD8]"
+              className="flex h-10.5 w-10.5 items-center justify-center rounded-xl transition-colors hover:bg-cream"
             >
               <svg
                 width="20"
@@ -200,7 +217,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
             <Link
               href="/cart"
               aria-label={`Shopping cart, ${cartCount} items`}
-              className={`relative flex h-10.5 w-10.5 items-center justify-center rounded-xl transition-colors ${pathname == "/cart" ? "bg-red-100 hover:bg-red-50" : "hover:bg-cream"}`}
+              className={`relative flex h-10.5 w-10.5 items-center justify-center rounded-xl transition-colors ${pathname == "/cart" ? "bg-maroon/10 hover:bg-maroon/15" : "hover:bg-cream"}`}
             >
               <svg
                 width="20"
@@ -217,7 +234,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
                 <circle cx="7" cy="16.5" r="1" />
                 <circle cx="14.5" cy="16.5" r="1" />
               </svg>
-              <span className="absolute right-1.5 top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#762D35] px-[5px] text-[11px] font-semibold leading-none text-white">
+              <span className="absolute right-0.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-semibold leading-none text-white">
                 {cartCount}
               </span>
             </Link>
@@ -229,28 +246,25 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
       </div>
 
       {/* Desktop nav */}
-      <nav
-        aria-label="Main"
-        className="hidden border-t border-[#E8E3D9] lg:block"
-      >
+      <nav aria-label="Main" className="hidden border-t border-line lg:block">
         <div className="mx-auto flex max-w-[1216px] items-center justify-between px-4 py-[10px] xl:px-0">
           <ul className="flex items-center">
             {NAV_ITEMS.map(({ label, href, hasMenu }) => {
-              const active = isActivePath(pathname, href);
+              const active = href === activeHref;
               return (
                 <li key={href}>
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium leading-[22px] transition-colors hover:bg-[#F4EBD8]/60 ${
-                      active ? "text-[#173D2B]" : "text-[#292923]"
+                    className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium leading-[22px] transition-colors hover:bg-cream/60 ${
+                      active ? "text-forest" : "text-ink"
                     }`}
                   >
                     {label}
                     {hasMenu && <ChevronDown className="w-2.5 opacity-60" />}
 
                     {active && (
-                      <span className="absolute inset-x-3.5 bottom-1 h-px bg-[#173D2B]" />
+                      <span className="absolute inset-x-3.5 bottom-1 h-px bg-forest" />
                     )}
                   </Link>
                 </li>
@@ -264,8 +278,8 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
             aria-current={bulkActive ? "page" : undefined}
             className={`flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13px] font-semibold transition-colors ${
               bulkActive
-                ? "border-[#173D2B] bg-[#173D2B] text-[#F4EBD8]"
-                : "border-[#E8E3D9] bg-[#F4EBD8] text-[#102D20] hover:border-[#173D2B]"
+                ? "border-forest bg-forest text-cream"
+                : "border-line bg-cream text-forest-deep hover:border-forest"
             }`}
           >
             <BulkIcon />
@@ -282,20 +296,20 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
       >
         <div
           onClick={() => setMenuOpen(false)}
-          className={`absolute inset-0 bg-[#102D20]/50 transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 bg-forest-deep/50 transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`}
         />
         <aside
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
-          className={`absolute inset-y-0 left-0 flex w-[85%] max-w-[340px] flex-col bg-[#FAF8F2] shadow-2xl transition-transform duration-300 ${
+          className={`absolute inset-y-0 left-0 flex w-[85%] max-w-[340px] flex-col bg-paper shadow-2xl transition-transform duration-300 ${
             menuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[#E8E3D9] px-4 py-3">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <Link href="/" aria-label="Village DB Food Mart home">
               <Image
-                src="/village-db-food-mart-logo.png"
+                src="/village-db-food-mart-logo.svg"
                 alt="Village DB Food Mart"
                 width={201}
                 height={67}
@@ -306,7 +320,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
               type="button"
               aria-label="Close menu"
               onClick={() => setMenuOpen(false)}
-              className="flex h-11 w-11 items-center justify-center rounded-xl text-[#102D20] transition-colors hover:bg-[#F4EBD8]"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-forest-deep transition-colors hover:bg-cream"
             >
               <svg
                 width="20"
@@ -334,12 +348,12 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
                       aria-current={active ? "page" : undefined}
                       className={`relative flex items-center rounded-lg px-4 py-3 text-[15px] font-medium transition-colors ${
                         active
-                          ? "bg-[#F4EBD8] text-[#173D2B]"
-                          : "text-[#292923] hover:bg-[#F4EBD8]/60"
+                          ? "bg-cream text-forest"
+                          : "text-ink hover:bg-cream/60"
                       }`}
                     >
                       {active && (
-                        <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-[#173D2B]" />
+                        <span className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-forest" />
                       )}
                       {label}
                     </Link>
@@ -349,14 +363,14 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
             </ul>
           </nav>
 
-          <div className="border-t border-[#E8E3D9] p-4">
+          <div className="border-t border-line p-4">
             <Link
               href={BULK_HREF}
               aria-current={bulkActive ? "page" : undefined}
               className={`flex h-12 w-full items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors ${
                 bulkActive
-                  ? "border-[#173D2B] bg-[#173D2B] text-[#F4EBD8]"
-                  : "border-[#E8E3D9] bg-[#F4EBD8] text-[#102D20]"
+                  ? "border-forest bg-forest text-cream"
+                  : "border-line bg-cream text-forest-deep"
               }`}
             >
               <BulkIcon />

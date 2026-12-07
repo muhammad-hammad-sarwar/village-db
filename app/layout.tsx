@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Roboto_Slab } from "next/font/google";
 import "./globals.css";
-import Header from "./_components/core/Header";
-import Footer from "./_components/core/Footer";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -17,6 +15,9 @@ const robotoSlab = Roboto_Slab({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+  ),
   title: {
     default: "Village DB Food Mart",
     template: "%s | Village DB Food Mart",
@@ -25,17 +26,17 @@ export const metadata: Metadata = {
     "Everyday essentials, favorite snacks and fresh deli selections from your neighborhood store.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
       className={`${dmSans.variable} ${robotoSlab.variable} h-full`}
     >
-      <body className="flex min-h-full flex-col">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
-      </body>
+      <body className="min-h-full">{children}</body>
     </html>
   );
 }

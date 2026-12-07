@@ -1,4 +1,3 @@
-// app/about/page.tsx
 import Image from "next/image";
 import type { Metadata } from "next";
 import Hero, { HeroMedia } from "../_components/common/Hero";
