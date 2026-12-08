@@ -1,5 +1,5 @@
+import Eyebrow from "@/app/_components/ui/Eyebrow";
 import type { ReactNode } from "react";
-import { Eyebrow } from "../_components/common/Hero";
 
 type Props = {
   id?: string;

@@ -1,5 +1,5 @@
-import { BasketIcon, PhoneIcon, SparkIcon } from "../_components/ui/icons";
-import SectionHeading from "../_components/ui/SectionHeading";
+import { BasketIcon, PhoneIcon, SparkIcon } from "@/app/_components/ui/icons";
+import SectionHeading from "@/app/_components/ui/SectionHeading";
 
 const items = [
   {

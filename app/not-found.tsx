@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import DecorCircle from "../_components/common/DecorCircle";
-import { Eyebrow } from "../_components/common/Hero";
+import DecorCircle from "./_components/common/DecorCircle";
+import { Eyebrow } from "./_components/common/Hero";
 
 export const metadata: Metadata = {
   title: "Page Not Found",

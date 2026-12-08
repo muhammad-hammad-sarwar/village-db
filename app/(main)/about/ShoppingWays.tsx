@@ -1,11 +1,6 @@
+import SectionHeading from "@/app/_components/ui/SectionHeading";
+import { ArrowRight, ClipboardIcon, SearchIcon, TruckIcon } from "lucide-react";
 import Link from "next/link";
-import SectionHeading from "../_components/ui/SectionHeading";
-import {
-  ArrowRight,
-  SearchIcon,
-  TruckIcon,
-  ClipboardIcon,
-} from "../_components/ui/icons";
 
 const ways = [
   {

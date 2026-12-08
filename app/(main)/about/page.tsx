@@ -1,11 +1,11 @@
 import Image from "next/image";
 import type { Metadata } from "next";
-import Hero, { HeroMedia } from "../_components/common/Hero";
 import SplitSection from "./SplitSection";
 import OfferGrid from "./OfferGrid";
 import ApproachCards from "./ApproachCards";
 import ShoppingWays from "./ShoppingWays";
 import VisitCta from "./VisitCta";
+import Hero, { HeroMedia } from "@/app/_components/common/Hero";
 export const metadata: Metadata = { title: "About Us" };
 
 export default function AboutPage() {
@@ -24,7 +24,7 @@ export default function AboutPage() {
               src="/images/storefront.png"
               alt="Village DB Food Mart storefront"
               fill
-              priority
+              // priority
               sizes="(min-width: 1024px) 28rem, 100vw"
               className="object-cover"
             />

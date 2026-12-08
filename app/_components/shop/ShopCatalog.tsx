@@ -1,4 +1,4 @@
-import { brands, categories, productTypes } from "@/lib/product";
+import { brands, categories, productTypes } from "@/lib/products";
 import type { FilterGroup, Product } from "@/types/product";
 import ProductCatalog from "./ProductCatalog";
 

@@ -1,5 +1,5 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { ArrowRight } from "../_components/ui/icons";
 type Props = {
   eyebrow?: string;
   title?: string;

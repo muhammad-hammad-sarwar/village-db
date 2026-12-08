@@ -1,7 +1,7 @@
+import SectionHeading from "@/app/_components/ui/SectionHeading";
+import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import SectionHeading from "../_components/ui/SectionHeading";
-import { ArrowRight } from "../_components/ui/icons";
 
 const categories = [
   {
@@ -65,7 +65,7 @@ export default function OfferGrid() {
                 href={c.href}
                 className="group flex h-full flex-col overflow-hidden rounded-card border border-line bg-white shadow-card transition-shadow hover:shadow-panel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
               >
-                <div className={`relative aspect-[16/10] ${c.tone}`}>
+                <div className={`relative aspect-16/10 ${c.tone}`}>
                   <Image
                     src={c.image}
                     alt=""

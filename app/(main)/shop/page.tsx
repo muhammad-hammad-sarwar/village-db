@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Breadcrumbs from "../_components/ui/Breadcrumbs";
-import { Eyebrow } from "../_components/common/Hero";
 import { products } from "@/lib/products";
-import ShopCatalog from "../_components/shop/ShopCatalog";
-import BulkOrderBanner from "../_components/common/BulkOrderBanner";
-import RelatedProducts from "../_components/common/RelatedProducts";
+import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
+import Eyebrow from "@/app/_components/ui/Eyebrow";
+import ShopCatalog from "@/app/_components/shop/ShopCatalog";
+import BulkOrderBanner from "@/app/_components/common/BulkOrderBanner";
+import RelatedProducts from "@/app/_components/common/RelatedProducts";
 
 export const metadata: Metadata = {
   title: "Shop All",
