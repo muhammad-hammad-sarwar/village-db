@@ -250,6 +250,13 @@ export function getRelatedProducts(product: Product, limit = 4): Product[] {
     .map((x) => x.p);
 }
 
+export function getPopularProducts(limit = 4): Product[] {
+  // return [...products]
+  //   .sort((a, b) => b.totalSold - a.totalSold)
+  //   .slice(0, limit);
+  return [...products].slice(0, limit);
+}
+
 export function getProductSeo(p: Product) {
   const pack = getPackLabel(p);
   const name = p.name.toLowerCase();

@@ -1,6 +1,7 @@
+"use client";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import {
   getPackLabel,
   getProductBySlug,
@@ -18,48 +19,48 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.id }));
-}
+// export function generateStaticParams() {
+//   return products.map((p) => ({ slug: p.id }));
+// }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const product = getProductBySlug(slug);
-  if (!product) return { title: "Product not found", robots: { index: false } };
+// export async function generateMetadata({ params }: Props): Promise<Metadata> {
+//   const { slug } = await params;
+//   const product = getProductBySlug(slug);
+//   if (!product) return { title: "Product not found", robots: { index: false } };
 
-  const seo = getProductSeo(product);
-  const hero = product.images[0];
+//   const seo = getProductSeo(product);
+//   const hero = product.images[0];
 
-  return {
-    title: seo.title,
-    description: seo.description,
-    keywords: seo.keywords,
-    alternates: { canonical: `/shop/${product.id}` },
-    openGraph: {
-      type: "website",
-      siteName: "Village DB Food Mart",
-      title: `${seo.title} | Village DB Food Mart`,
-      description: seo.description,
-      url: `/shop/${product.id}`,
-      images: hero ? [{ url: hero.src, alt: hero.alt }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: seo.title,
-      description: seo.description,
-      images: hero ? [hero.src] : undefined,
-    },
-  };
-}
+//   return {
+//     title: seo.title,
+//     description: seo.description,
+//     keywords: seo.keywords,
+//     alternates: { canonical: `/shop/${product.id}` },
+//     openGraph: {
+//       type: "website",
+//       siteName: "Village DB Food Mart",
+//       title: `${seo.title} | Village DB Food Mart`,
+//       description: seo.description,
+//       url: `/shop/${product.id}`,
+//       images: hero ? [{ url: hero.src, alt: hero.alt }] : undefined,
+//     },
+//     twitter: {
+//       card: "summary_large_image",
+//       title: seo.title,
+//       description: seo.description,
+//       images: hero ? [hero.src] : undefined,
+//     },
+//   };
+// }
 
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
 
-export default async function ProductPage({ params }: Props) {
-  const { slug } = await params;
-  const product = getProductBySlug(slug);
+export default function ProductPage() {
+  const { product: slug } = useParams();
+  const product = getProductBySlug(slug as string);
   if (!product) notFound();
 
   const seo = getProductSeo(product);

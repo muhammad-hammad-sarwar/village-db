@@ -3,7 +3,7 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 const BULK_HREF = "/bulk-orders";
 
@@ -103,12 +103,11 @@ function SearchForm({ className = "" }: { className?: string }) {
   );
 }
 
-export default function Header({ cartCount = 0 }: { cartCount?: number }) {
-  const pathname = usePathname() ?? "/";
-  const activeHref = getActiveHref(pathname, NAV_ITEMS);
-
-  const bulkActive = isActivePath(pathname, BULK_HREF);
+function HeaderView({ pathname }: { pathname: string | null }) {
+  const activeHref = pathname ? getActiveHref(pathname, NAV_ITEMS) : null;
+  const bulkActive = pathname ? isActivePath(pathname, BULK_HREF) : false;
   const [menuOpen, setMenuOpen] = useState(false);
+  const cartCount = 0;
 
   // Close the drawer whenever the route changes
   useEffect(() => {
@@ -340,7 +339,7 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
           <nav aria-label="Mobile" className="flex-1 overflow-y-auto px-3 py-4">
             <ul className="flex flex-col gap-1">
               {NAV_ITEMS.map(({ label, href }) => {
-                const active = isActivePath(pathname, href);
+                const active = isActivePath(pathname ?? "/", href);
                 return (
                   <li key={href}>
                     <Link
@@ -380,5 +379,18 @@ export default function Header({ cartCount = 0 }: { cartCount?: number }) {
         </aside>
       </div>
     </header>
+  );
+}
+
+function HeaderWithPath() {
+  const pathname = usePathname() ?? "/";
+  return <HeaderView pathname={pathname} />;
+}
+
+export default function Header() {
+  return (
+    <Suspense fallback={<HeaderView pathname={null} />}>
+      <HeaderWithPath />
+    </Suspense>
   );
 }
