@@ -1,13 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { FacetKey, FilterGroup, Product } from "@/types/product";
 import CategoryTabs from "../common/CategoryTabs";
 import Pagination from "../common/Pagination";
 import ProductGrid from "../common/ProductGrid";
 import SortSelect, { type SortValue } from "../common/SortSelect";
 import FilterSidebar from "./FilterSidebar";
-import { emptyFilters, filterProducts, type Filters } from "./filters";
+import { filterProducts, type Filters } from "./filters";
+import {
+  parseFiltersFromParams,
+  parseSortFromParams,
+  parsePageFromParams,
+  buildSearchParams,
+  KNOWN_FACET_KEYS,
+} from "@/lib/urlParams";
 
 export interface ProductCatalogProps {
   products: Product[];
@@ -33,40 +41,28 @@ export default function ProductCatalog({
   allTabLabel,
   allHeading,
   description,
-  pageSize,
+  pageSize = 12,
   filterTitle,
   clearLabel,
   priceTitle,
   sortPrefix,
 }: ProductCatalogProps) {
-  const [filters, setFilters] = useState<Filters>(emptyFilters);
-  const [sort, setSort] = useState<SortValue>("featured");
-  const [page, setPage] = useState(1);
-  const [showFilters, setShowFilters] = useState(false); // small screens only
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const router = useRouter();
   const resultsRef = useRef<HTMLElement>(null);
 
-  // Any change to the results goes back to the first page
-  const changeFilters = (next: Filters) => {
-    setFilters(next);
-    setPage(1);
-  };
+  // Parse initial state from URL
+  const filters = parseFiltersFromParams(searchParams);
+  const sort = parseSortFromParams(searchParams);
+  const page = parsePageFromParams(searchParams);
 
-  const changeSort = (next: SortValue) => {
-    setSort(next);
-    setPage(1);
-  };
-
-  const changePage = (next: number) => {
-    setPage(next);
-    resultsRef.current?.scrollIntoView({ block: "start" });
-  };
-
-  // Tabs and checkboxes share one state, so they cannot disagree. "" is the "all" tab.
+  // Derive tab state from URL-based filters
   const selected = filters.selected[tabKey] ?? [];
   const activeTab =
     selected.length === 0 ? "" : selected.length === 1 ? selected[0] : null;
   const heading =
-    activeTab === "" ? allHeading : (activeTab ?? "Selected Categories");
+    activeTab === "" ? allHeading : activeTab ?? "Selected Categories";
 
   const tabs = [
     { value: "", label: allTabLabel, count: products.length },
@@ -82,32 +78,78 @@ export default function ProductCatalog({
   const visible = matches.slice((page - 1) * size, page * size);
   const noun = matches.length === 1 ? "product" : "products";
 
+  // Clamp page to valid range
+  const safePage = Math.min(Math.max(page, 1), Math.max(pageCount, 1));
+
+  // URL update helpers
+  const updateUrl = (newParams: URLSearchParams) => {
+    router.push(`${pathname}?${newParams.toString()}`);
+  };
+
+  const changeFilters = (next: Filters) => {
+    const newParams = buildSearchParams(searchParams, {
+      filters: next,
+      resetPage: true, // Reset to page 1 when filters change
+    });
+    updateUrl(newParams);
+  };
+
+  const changeSort = (next: SortValue) => {
+    const newParams = buildSearchParams(searchParams, {
+      sort: next,
+      resetPage: true, // Reset to page 1 when sort changes
+    });
+    updateUrl(newParams);
+  };
+
+  const changePage = (next: number) => {
+    const clampedPage = Math.min(Math.max(next, 1), Math.max(pageCount, 1));
+    const newParams = buildSearchParams(searchParams, {
+      page: clampedPage,
+    });
+    updateUrl(newParams);
+    resultsRef.current?.scrollIntoView({ block: "start" });
+  };
+
+  const handleTabChange = (tab: string) => {
+    changeFilters({
+      ...filters,
+      selected: { ...filters.selected, [tabKey]: tab ? [tab] : [] },
+    });
+  };
+
+  const handleClearAll = () => {
+    const newParams = new URLSearchParams(searchParams.toString());
+    // Remove all filter-related params
+    for (const key of KNOWN_FACET_KEYS) {
+      newParams.delete(key);
+    }
+    newParams.delete("minPrice");
+    newParams.delete("maxPrice");
+    newParams.delete("sortBy");
+    newParams.delete("page");
+    updateUrl(newParams);
+  };
+
   return (
     <div>
       <CategoryTabs
         items={tabs}
         active={activeTab}
-        onChange={(tab) =>
-          changeFilters({
-            ...filters,
-            selected: { ...filters.selected, [tabKey]: tab ? [tab] : [] },
-          })
-        }
+        onChange={handleTabChange}
       />
 
       <div className="mt-8 grid gap-x-12 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside>
           <button
             type="button"
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters(!showFilters)}
+            aria-expanded={false}
+            onClick={() => {}}
             className="w-full cursor-pointer rounded-control border border-line bg-white py-2.5 text-sm font-medium lg:hidden"
           >
-            {showFilters ? "Hide filters" : "Show filters"}
+            Show filters
           </button>
-          <div
-            className={`${showFilters ? "mt-5 block" : "hidden"} lg:mt-0 lg:block`}
-          >
+          <div className="lg:mt-0 lg:block">
             <FilterSidebar
               products={products}
               groups={groups}
@@ -157,7 +199,7 @@ export default function ProductCatalog({
               <p className="text-muted">No products match these filters.</p>
               <button
                 type="button"
-                onClick={() => changeFilters(emptyFilters)}
+                onClick={handleClearAll}
                 className="mt-3 cursor-pointer text-sm font-semibold text-forest underline"
               >
                 Clear all filters
@@ -165,7 +207,7 @@ export default function ProductCatalog({
             </div>
           )}
 
-          <Pagination page={page} pageCount={pageCount} onChange={changePage} />
+          <Pagination page={safePage} pageCount={pageCount} onChange={changePage} />
         </section>
       </div>
     </div>

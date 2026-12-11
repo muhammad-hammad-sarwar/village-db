@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { FilterGroup, Product } from "@/types/product";
 import CheckboxGroup from "./CheckboxGroup";
 import FilterSection from "./FilterSection";
@@ -13,6 +14,8 @@ interface FilterSidebarProps {
   priceTitle?: string;
 }
 
+const DEBOUNCE_MS = 400;
+
 export default function FilterSidebar({
   products,
   groups,
@@ -22,6 +25,43 @@ export default function FilterSidebar({
   clearLabel = "Clear All",
   priceTitle = "Price Range",
 }: FilterSidebarProps) {
+  // Local state for price inputs to allow typing without immediate URL updates
+  const [localMin, setLocalMin] = useState(filters.min);
+  const [localMax, setLocalMax] = useState(filters.max);
+
+  // Keep local state in sync when props change (e.g., URL changes from elsewhere)
+  useEffect(() => {
+    setLocalMin(filters.min);
+    setLocalMax(filters.max);
+  }, [filters.min, filters.max]);
+
+  // Debounced callback refs
+  const minTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const maxTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const debouncedSetMin = (value: string) => {
+    setLocalMin(value);
+    if (minTimeoutRef.current) clearTimeout(minTimeoutRef.current);
+    minTimeoutRef.current = setTimeout(() => {
+      onChange({ ...filters, min: value });
+    }, DEBOUNCE_MS);
+  };
+
+  const debouncedSetMax = (value: string) => {
+    setLocalMax(value);
+    if (maxTimeoutRef.current) clearTimeout(maxTimeoutRef.current);
+    maxTimeoutRef.current = setTimeout(() => {
+      onChange({ ...filters, max: value });
+    }, DEBOUNCE_MS);
+  };
+
+  // Cleanup timeouts on unmount
+  useEffect(() => {
+    return () => {
+      if (minTimeoutRef.current) clearTimeout(minTimeoutRef.current);
+      if (maxTimeoutRef.current) clearTimeout(maxTimeoutRef.current);
+    };
+  }, []);
   const renderGroup = ({ key, title, options, showCount }: FilterGroup) => (
     <FilterSection key={key} title={title}>
       <CheckboxGroup
@@ -64,23 +104,31 @@ export default function FilterSidebar({
 
       <FilterSection title={priceTitle}>
         <div className="flex items-center gap-2">
-          {(["min", "max"] as const).map((key, i) => (
-            <div key={key} className="contents">
-              {i === 1 && <span className="text-muted">—</span>}
-              <input
-                type="number"
-                min="0"
-                inputMode="decimal"
-                aria-label={`${key === "min" ? "Minimum" : "Maximum"} price`}
-                placeholder={key === "min" ? "Min" : "Max"}
-                value={filters[key]}
-                onChange={(e) =>
-                  onChange({ ...filters, [key]: e.target.value })
-                }
-                className="w-full min-w-0 rounded-chip border border-line bg-white px-2.5 py-2 text-[13px]"
-              />
-            </div>
-          ))}
+          <div className="contents">
+            <input
+              type="number"
+              min="0"
+              inputMode="decimal"
+              aria-label="Minimum price"
+              placeholder="Min"
+              value={localMin}
+              onChange={(e) => debouncedSetMin(e.target.value)}
+              className="w-full min-w-0 rounded-chip border border-line bg-white px-2.5 py-2 text-[13px]"
+            />
+          </div>
+          <span className="text-muted">—</span>
+          <div className="contents">
+            <input
+              type="number"
+              min="0"
+              inputMode="decimal"
+              aria-label="Maximum price"
+              placeholder="Max"
+              value={localMax}
+              onChange={(e) => debouncedSetMax(e.target.value)}
+              className="w-full min-w-0 rounded-chip border border-line bg-white px-2.5 py-2 text-[13px]"
+            />
+          </div>
         </div>
       </FilterSection>
 

@@ -16,6 +16,7 @@ export default function ShopCatalog({ products }: { products: Product[] }) {
       tabKey="category"
       allTabLabel="All Products"
       allHeading="All Products"
+      pageSize={12}
     />
   );
 }
