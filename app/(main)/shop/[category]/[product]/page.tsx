@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, useParams } from "next/navigation";
@@ -58,7 +59,7 @@ const money = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
-export default function ProductPage() {
+function ProductPageContent() {
   const { product: slug } = useParams();
   const product = getProductBySlug(slug as string);
   if (!product) notFound();
@@ -263,5 +264,13 @@ function FulfilmentCard({
         <p className="mt-1 text-xs leading-relaxed text-muted">{text}</p>
       </div>
     </div>
+  );
+}
+
+export default function ProductPage() {
+  return (
+    <Suspense fallback={<div className="container-page py-6">Loading...</div>}>
+      <ProductPageContent />
+    </Suspense>
   );
 }

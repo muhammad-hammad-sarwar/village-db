@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { products } from "@/lib/products";
 import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
@@ -28,7 +29,9 @@ export default function ShopPage() {
         </p>
       </header>
 
-      <ShopCatalog products={products} />
+      <Suspense fallback={<div className="py-10 text-center text-muted">Loading products…</div>}>
+        <ShopCatalog products={products} />
+      </Suspense>
 
       <div className="mt-24 space-y-20">
         <BulkOrderBanner />
