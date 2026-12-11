@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { categoryPages } from "@/lib/categoryPages";
 import { exploreCategories } from "@/lib/exploreCategories";
 import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
@@ -20,6 +21,58 @@ export async function generateMetadata({
 }: PageProps<"/shop/[category]">): Promise<Metadata> {
   const { category } = await params;
   return { title: categoryPages[category]?.title };
+}
+
+function ProductCatalogSkeleton() {
+  return (
+    <div className="animate-pulse" aria-hidden="true">
+      <div className="h-8 w-3/12 bg-muted/30 rounded" />
+      <div className="mt-8 grid gap-x-12 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <aside>
+          <div className="h-12 w-full bg-muted/30 rounded-control" />
+          <div className="mt-4 space-y-4">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="h-16 w-full bg-muted/30 rounded" />
+            ))}
+          </div>
+        </aside>
+        <section className="scroll-mt-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="h-7 w-40 bg-muted/30 rounded" />
+              <div className="mt-1 h-4 w-60 bg-muted/30 rounded" />
+            </div>
+            <div className="h-10 w-40 bg-muted/30 rounded" />
+          </div>
+          <ul className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
+            {[...Array(4)].map((_, i) => (
+              <li key={i}>
+                <div className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white">
+                  <div className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#f7f1e1] to-[#ede2c7]">
+                    <div className="w-[57%] h-[57%] bg-muted/30 rounded" />
+                  </div>
+                  <div className="flex flex-1 flex-col p-4.5 space-y-2">
+                    <div className="h-6 w-3/4 bg-muted/30 rounded" />
+                    <div className="h-4 w-full bg-muted/30 rounded" />
+                    <div className="h-3 w-1/2 bg-muted/30 rounded" />
+                    <div className="mt-auto flex items-center justify-between pt-5">
+                      <div className="h-7 w-1/3 bg-muted/30 rounded" />
+                      <div className="size-9 bg-muted/30 rounded-pill" />
+                    </div>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex items-center justify-center gap-2">
+            <div className="h-8 w-10 bg-muted/30 rounded" />
+            <div className="h-8 w-10 bg-muted/30 rounded" />
+            <div className="h-8 w-10 bg-muted/30 rounded" />
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }
 
 export default async function CategoryPage({
@@ -50,7 +103,9 @@ export default async function CategoryPage({
       </div>
 
       {/* key resets filters and page number when the category changes */}
-      <ProductCatalog key={category} {...content.catalog} />
+      <Suspense fallback={<ProductCatalogSkeleton />}>
+        <ProductCatalog key={category} {...content.catalog} />
+      </Suspense>
 
       <div className="mt-24 space-y-20">
         <BulkOrderBanner

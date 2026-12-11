@@ -35,7 +35,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "Contact Us", href: "/contact" },
       { label: "About Us", href: "/about" },
-      { label: "FAQs", href: "/faqs" },
+      { label: "FAQs", href: "/contact#faq" },
       { label: "Bulk Orders", href: "/bulk-orders" },
       { label: "Pickup & Delivery", href: "/pickup-delivery" },
     ],

@@ -250,6 +250,13 @@ export function getRelatedProducts(product: Product, limit = 4): Product[] {
     .map((x) => x.p);
 }
 
+export function getPopularProducts(limit = 4): Product[] {
+  // return [...products]
+  //   .sort((a, b) => b.totalSold - a.totalSold)
+  //   .slice(0, limit);
+  return [...products].slice(0, limit);
+}
+
 export function getProductSeo(p: Product) {
   const pack = getPackLabel(p);
   const name = p.name.toLowerCase();
@@ -265,4 +272,41 @@ export function getProductSeo(p: Product) {
       "Village DB Food Mart",
     ],
   };
+}
+
+/** Convert a URL slug back to the original category name */
+function slugToCategory(slug: string): string {
+  // Handle special cases like "snacks-candy" -> "Snacks & Candy"
+  if (slug === "snacks-candy") return "Snacks & Candy";
+  // Default: convert kebab-case to Title Case
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/** Convert a URL slug back to the original product name */
+function slugToProductName(slug: string): string {
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/**
+ * Look up a product by both category slug and product slug.
+ * Validates that the product belongs to the given category.
+ */
+export function getProductByCategoryAndSlug(
+  categorySlug: string,
+  productSlug: string
+): Product | undefined {
+  const category = slugToCategory(categorySlug);
+  const productName = slugToProductName(productSlug);
+
+  return products.find(
+    (p) =>
+      p.category === category &&
+      p.name.toLowerCase() === productName.toLowerCase()
+  );
 }

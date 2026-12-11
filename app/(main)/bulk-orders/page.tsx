@@ -114,8 +114,9 @@ type ProductRow = {
 
 // export const metadata: Metadata = { title: "Bulk Orders" };
 
+// TODO: Change the initial product id
 const initialProduct = (): ProductRow => ({
-  id: Date.now(),
+  id: 1,
   name: "",
   category: "",
   quantity: "1",

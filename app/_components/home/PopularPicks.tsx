@@ -1,10 +1,10 @@
-import { getRelatedProducts } from "@/lib/products";
+import { getPopularProducts } from "@/lib/products";
 import Eyebrow from "../ui/Eyebrow";
 import LinkButton from "./LinkButton";
 import ProductGrid from "../common/ProductGrid";
 
 export default function PopularPicks() {
-  const featured = getRelatedProducts({});
+  const featured = getPopularProducts();
 
   return (
     <section className="relative overflow-hidden bg-forest-deep section-y">
