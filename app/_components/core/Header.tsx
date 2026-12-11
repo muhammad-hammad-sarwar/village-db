@@ -13,10 +13,10 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Shop All", href: "/shop", hasMenu: true },
   { label: "Snacks & Candy", href: "/shop/snacks-candy", hasMenu: true },
-  { label: "Groceries", href: "/groceries" },
-  { label: "Personal Care", href: "/personal-care" },
-  { label: "Baby Essentials", href: "/baby-essentials" },
-  { label: "Fresh Deli", href: "/fresh-deli" },
+  { label: "Groceries", href: "/shop/groceries" },
+  { label: "Personal Care", href: "/shop/personal-care" },
+  { label: "Baby Essentials", href: "/shop/baby-essentials" },
+  { label: "Fresh Deli", href: "/shop/fresh-deli" },
   { label: "About Us", href: "/about" },
 ];
 

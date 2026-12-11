@@ -1,5 +1,11 @@
 import { ProductCatalogProps } from "@/app/_components/shop/ProductCatalog";
-import { snacks } from "./snacks";
+import {
+  snacks,
+  groceries,
+  personalCare,
+  babyEssentials,
+  freshDeli,
+} from "./snacks";
 
 export interface CategoryPageContent {
   title: string;
@@ -63,6 +69,252 @@ export const categoryPages: Record<string, CategoryPageContent> = {
             "Multipacks",
             "Family Size",
             "Variety Packs",
+          ],
+        },
+      ],
+    },
+  },
+  groceries: {
+    title: "Groceries",
+    intro:
+      "Stock your kitchen with everyday essentials, pantry staples and cooking ingredients for all your favorite meals.",
+    note: "Everything you need to keep your kitchen stocked.",
+    bulkEyebrow: "Stocking up your pantry?",
+    bulkDescription:
+      "Need groceries in larger quantities for your household, restaurant, event or business? Submit a bulk order request and let our team help arrange it.",
+    catalog: {
+      products: groceries,
+      tabKey: "subcategory",
+      allTabLabel: "All Groceries",
+      allHeading: "All Groceries",
+      description:
+        "Explore everyday essentials, pantry staples and cooking ingredients.",
+      pageSize: 8,
+      filterTitle: "Filter By",
+      clearLabel: "Clear Filters",
+      priceTitle: "Price",
+      sortPrefix: "",
+      groups: [
+        {
+          key: "subcategory",
+          title: "Category",
+          showCount: true,
+          options: [
+            "Rice & Grains",
+            "Flour & Baking",
+            "Pasta & Noodles",
+            "Cooking Oils & Ghee",
+            "Spices & Seasonings",
+            "Sauces & Condiments",
+            "Canned & Packaged Foods",
+            "Breakfast & Spreads",
+            "Tea & Coffee",
+            "Beverages",
+            "Sugar & Sweeteners",
+          ],
+        },
+        {
+          key: "brand",
+          title: "Brand",
+          options: [
+            "Village DB",
+            "Golden Harvest",
+            "Fresh Fields",
+            "Daily Choice",
+            "Nature's Best",
+          ],
+        },
+        {
+          key: "packType",
+          title: "Pack Type",
+          options: ["Single Packs", "Family Size", "Bulk Packs", "Multipacks"],
+        },
+      ],
+    },
+  },
+  "personal-care": {
+    title: "Personal Care",
+    intro:
+      "Discover everyday personal care essentials, from skincare and haircare to hygiene and grooming products.",
+    note: "Everyday essentials for your personal care routine.",
+    bulkEyebrow: "Buying for your household or business?",
+    bulkDescription:
+      "Need personal care products in larger quantities for your family, workplace, salon or business? Submit a bulk order request and our team will help arrange it.",
+    catalog: {
+      products: personalCare,
+      tabKey: "subcategory",
+      allTabLabel: "All Personal Care",
+      allHeading: "All Personal Care Products",
+      description:
+        "Browse skincare, haircare, hygiene and everyday grooming essentials.",
+      pageSize: 8,
+      filterTitle: "Filter By",
+      clearLabel: "Clear Filters",
+      priceTitle: "Price",
+      sortPrefix: "",
+      groups: [
+        {
+          key: "subcategory",
+          title: "Category",
+          showCount: true,
+          options: [
+            "Bath & Body",
+            "Skin Care",
+            "Hair Care",
+            "Oral Care",
+            "Deodorants & Fragrances",
+            "Shaving & Grooming",
+            "Feminine Care",
+            "Hand & Foot Care",
+            "Personal Hygiene",
+          ],
+        },
+        {
+          key: "brand",
+          title: "Brand",
+          options: [
+            "Dove",
+            "Nivea",
+            "Pampers",
+            "Head & Shoulders",
+            "Colgate",
+            "Gillette",
+            "Village DB",
+          ],
+        },
+        {
+          key: "packType",
+          title: "Pack Type",
+          options: [
+            "Single Items",
+            "Travel Size",
+            "Family Packs",
+            "Value Packs",
+            "Multipacks",
+          ],
+        },
+      ],
+    },
+  },
+  "baby-essentials": {
+    title: "Baby Essentials",
+    intro:
+      "Find everyday essentials for your little ones, from diapers and baby care to feeding supplies and baby food.",
+    note: "Explore everyday essentials for your growing family.",
+    bulkEyebrow: "Stocking up on baby essentials?",
+    bulkDescription:
+      "Need diapers, wipes, feeding supplies or other baby essentials in larger quantities? Submit a bulk order request and let our team help arrange it.",
+    catalog: {
+      products: babyEssentials,
+      tabKey: "subcategory",
+      allTabLabel: "All Baby Essentials",
+      allHeading: "All Baby Essentials",
+      description:
+        "Browse baby care, feeding, hygiene and everyday essentials for little ones.",
+      pageSize: 8,
+      filterTitle: "Filter By",
+      clearLabel: "Clear Filters",
+      priceTitle: "Price",
+      sortPrefix: "",
+      groups: [
+        {
+          key: "subcategory",
+          title: "Category",
+          showCount: true,
+          options: [
+            "Diapers & Pull-Ups",
+            "Baby Wipes",
+            "Baby Bath & Skincare",
+            "Baby Food & Snacks",
+            "Formula & Milk",
+            "Feeding & Nursing",
+            "Baby Hygiene",
+            "Baby Health & Safety",
+            "Baby Accessories",
+          ],
+        },
+        {
+          key: "brand",
+          title: "Brand",
+          options: [
+            "Pampers",
+            "Huggies",
+            "Johnson's Baby",
+            "Nestlé",
+            "Similac",
+            "Gerber",
+            "Village DB",
+          ],
+        },
+        {
+          key: "packType",
+          title: "Pack Type",
+          options: [
+            "Single Items",
+            "Small Packs",
+            "Value Packs",
+            "Family Packs",
+            "Multipacks",
+          ],
+        },
+      ],
+    },
+  },
+  "fresh-deli": {
+    title: "Fresh Deli",
+    intro:
+      "Explore fresh cuts, quality deli selections and ready-to-prepare favorites for everyday meals and special occasions.",
+    note: "Fresh selections for your kitchen and dining table.",
+    bulkEyebrow: "Planning a gathering or bulk order?",
+    bulkDescription:
+      "Ordering fresh meat, deli selections or larger quantities for an event or business? Submit a bulk order request and our team will help coordinate your order.",
+    catalog: {
+      products: freshDeli,
+      tabKey: "subcategory",
+      allTabLabel: "All Fresh Deli",
+      allHeading: "All Fresh Deli",
+      description:
+        "Discover fresh cuts, deli favorites and convenient ready-to-cook selections.",
+      pageSize: 8,
+      filterTitle: "Filter By",
+      clearLabel: "Clear Filters",
+      priceTitle: "Price",
+      sortPrefix: "",
+      groups: [
+        {
+          key: "subcategory",
+          title: "Category",
+          showCount: true,
+          options: [
+            "Fresh Beef",
+            "Fresh Chicken",
+            "Fresh Lamb & Mutton",
+            "Fresh Seafood",
+            "Deli Meats & Cold Cuts",
+            "Cheese & Dairy",
+            "Marinated Meats",
+            "Ready-to-Cook",
+          ],
+        },
+        {
+          key: "brand",
+          title: "Brand",
+          options: [
+            "Village DB",
+            "Fresh Fields",
+            "Prime Cuts",
+            "Golden Harvest",
+            "Farm Fresh",
+          ],
+        },
+        {
+          key: "packType",
+          title: "Pack Type",
+          options: [
+            "Individual Portions",
+            "Family Packs",
+            "Bulk Packs",
+            "Freshly Packed",
           ],
         },
       ],

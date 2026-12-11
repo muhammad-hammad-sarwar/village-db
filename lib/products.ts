@@ -273,3 +273,40 @@ export function getProductSeo(p: Product) {
     ],
   };
 }
+
+/** Convert a URL slug back to the original category name */
+function slugToCategory(slug: string): string {
+  // Handle special cases like "snacks-candy" -> "Snacks & Candy"
+  if (slug === "snacks-candy") return "Snacks & Candy";
+  // Default: convert kebab-case to Title Case
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/** Convert a URL slug back to the original product name */
+function slugToProductName(slug: string): string {
+  return slug
+    .split("-")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/**
+ * Look up a product by both category slug and product slug.
+ * Validates that the product belongs to the given category.
+ */
+export function getProductByCategoryAndSlug(
+  categorySlug: string,
+  productSlug: string
+): Product | undefined {
+  const category = slugToCategory(categorySlug);
+  const productName = slugToProductName(productSlug);
+
+  return products.find(
+    (p) =>
+      p.category === category &&
+      p.name.toLowerCase() === productName.toLowerCase()
+  );
+}

@@ -317,3 +317,27 @@ export const snacks: Product[] = items.map((item) => ({
   category: "Snacks & Candy",
   type: "Packaged Foods",
 }));
+
+export const groceries: Product[] = items.map((item) => ({
+  ...item,
+  category: "Groceries",
+  type: "Packaged Foods",
+}));
+
+export const personalCare: Product[] = items.map((item) => ({
+  ...item,
+  category: "Groceries",
+  type: "Packaged Foods",
+}));
+
+export const freshDeli: Product[] = items.map((item) => ({
+  ...item,
+  category: "Groceries",
+  type: "Packaged Foods",
+}));
+
+export const babyEssentials: Product[] = items.map((item) => ({
+  ...item,
+  category: "Groceries",
+  type: "Packaged Foods",
+}));
