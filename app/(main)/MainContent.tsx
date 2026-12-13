@@ -1,0 +1,11 @@
+"use client";
+
+import ReduxProvider from "@/lib/redux/provider";
+
+export default function MainContent({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return <ReduxProvider>{children}</ReduxProvider>;
+}
