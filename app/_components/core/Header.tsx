@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { useAppSelector } from "@/lib/redux/hooks";
+import { selectCartTotalQuantity } from "@/features/cart/cartSelectors";
 
 const BULK_HREF = "/bulk-orders";
 
@@ -107,7 +109,7 @@ function HeaderView({ pathname }: { pathname: string | null }) {
   const activeHref = pathname ? getActiveHref(pathname, NAV_ITEMS) : null;
   const bulkActive = pathname ? isActivePath(pathname, BULK_HREF) : false;
   const [menuOpen, setMenuOpen] = useState(false);
-  const cartCount = 0;
+  const cartCount = useAppSelector(selectCartTotalQuantity);
 
   // Close the drawer whenever the route changes
   useEffect(() => {

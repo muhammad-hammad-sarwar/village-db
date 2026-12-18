@@ -299,7 +299,7 @@ function slugToProductName(slug: string): string {
  */
 export function getProductByCategoryAndSlug(
   categorySlug: string,
-  productSlug: string
+  productSlug: string,
 ): Product | undefined {
   const category = slugToCategory(categorySlug);
   const productName = slugToProductName(productSlug);
@@ -307,6 +307,6 @@ export function getProductByCategoryAndSlug(
   return products.find(
     (p) =>
       p.category === category &&
-      p.name.toLowerCase() === productName.toLowerCase()
+      p.name.toLowerCase() === productName.toLowerCase(),
   );
 }
