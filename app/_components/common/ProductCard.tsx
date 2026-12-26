@@ -14,18 +14,18 @@ const priceFormat = new Intl.NumberFormat("en-US", {
 });
 
 export default function ProductCard({ product, onAdd }: ProductCardProps) {
+  const productHref = `/shop/${product.category
+    ?.replace(/&/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .toLowerCase()}/${product.name
+    ?.trim()
+    .replace(/\s+/g, "-")
+    .toLowerCase()}`;
+
   return (
-    <Link
-      href={`/shop/${product.category
-        ?.replace(/&/g, "")
-        .trim()
-        .replace(/\s+/g, "-")
-        .toLowerCase()}/${product.name
-        ?.trim()
-        .replace(/\s+/g, "-")
-        .toLowerCase()}`}
-    >
-      <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
+    <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
+      <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2">
         <div className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#f7f1e1] to-[#ede2c7]">
           <span className="absolute top-3 left-3 rounded-pill border border-line bg-paper/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-forest-deep uppercase">
             {product.badge}
@@ -41,22 +41,25 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
           <p className="mt-2 text-[11px] text-muted italic">
             Availability confirmed when ordering
           </p>
-
-          <div className="mt-auto flex items-center justify-between pt-5">
-            <span className="font-slab text-lg font-semibold text-forest-deep">
-              {priceFormat.format(product.price)}
-            </span>
-            <button
-              type="button"
-              onClick={onAdd ? () => onAdd(product) : undefined}
-              aria-label={`Add ${product.name} to cart`}
-              className="grid size-9 cursor-pointer place-items-center rounded-pill bg-forest text-xl leading-none text-white transition-colors hover:bg-forest-soft"
-            >
-              +
-            </button>
-          </div>
         </div>
-      </article>
-    </Link>
+      </Link>
+
+      <div className="px-4.5 pb-4.5 pt-0">
+        <div className="flex items-center justify-between">
+          <span className="font-slab text-lg font-semibold text-forest-deep">
+            {priceFormat.format(product.price)}
+          </span>
+          <button
+            type="button"
+            onClick={onAdd ? () => onAdd(product) : undefined}
+            aria-label={`Add ${product.name} to cart`}
+            className="grid size-9 cursor-pointer place-items-center rounded-pill bg-forest text-xl leading-none text-white transition-colors hover:bg-forest-soft disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!onAdd}
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }
