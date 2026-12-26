@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import SignOutButton from "@/app/_components/auth/SignOutButton";
 import {
   LayoutGrid,
   ShoppingBag,
@@ -61,9 +62,9 @@ export default function Sidebar({
         })}
       </nav>
 
-      <button className="mb-4 flex items-center gap-3 px-3 py-2 text-sm text-muted hover:text-ink">
+      <SignOutButton className="mb-4 flex items-center gap-3 px-3 py-2 text-sm text-muted hover:text-ink">
         <LogOut className="size-4" /> Sign Out
-      </button>
+      </SignOutButton>
 
       <div className="flex items-center gap-3 rounded-control border border-line bg-cream/40 p-3">
         <span className="grid size-9 place-items-center rounded-full bg-forest text-xs font-medium text-white">

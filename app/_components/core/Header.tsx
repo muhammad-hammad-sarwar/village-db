@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AccountMenu from "@/app/_components/auth/AccountMenu";
 import { Suspense, useEffect, useState } from "react";
 
 const BULK_HREF = "/bulk-orders";
@@ -193,26 +194,7 @@ function HeaderView({ pathname }: { pathname: string | null }) {
 
           {/* Account + cart */}
           <div className="flex items-center justify-end gap-1">
-            <Link
-              href="/account"
-              aria-label="Account"
-              className="flex h-10.5 w-10.5 items-center justify-center rounded-xl transition-colors hover:bg-cream"
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="#102D20"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <circle cx="10" cy="6" r="3" />
-                <path d="M3.5 17.5v-1.2a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1.2" />
-              </svg>
-            </Link>
+            <AccountMenu />
             <Link
               href="/cart"
               aria-label={`Shopping cart, ${cartCount} items`}
