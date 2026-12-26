@@ -5,8 +5,10 @@
 --     permanent-table references are schema-qualified to defeat search-path
 --     hijacking; temp tables are explicitly qualified with pg_temp.
 --   * EXECUTE granted to `authenticated` only; revoked from PUBLIC and anon.
---   * Validates customer fields, JSON shape, per-item quantities; collapses
---     duplicate product ids and enforces the cap on the SUMMED quantity.
+--   * Validates customer fields (name, phone, optional email + notes trimmed
+--     and stored as NULL when empty), JSON shape, per-item quantities;
+--     collapses duplicate product ids and enforces the cap on the SUMMED
+--     quantity.
 --     Quantities are kept numeric through aggregation and cast to int only
 --     after the cap is validated.
 --   * Server-side price lookup (availability = product exists and is_active).
@@ -17,6 +19,8 @@
 create or replace function public.create_order(
   p_customer_name text,
   p_customer_phone text,
+  p_customer_email text default null,
+  p_notes text default null,
   p_items jsonb
 )
 returns jsonb
@@ -29,6 +33,8 @@ declare
   v_max_qty constant int := 100;
   v_name text;
   v_phone text;
+  v_email text;
+  v_notes text;
   v_item jsonb;
   v_pid text;
   v_qty_num numeric;
@@ -54,6 +60,19 @@ begin
   end if;
   if length(v_phone) not between 7 and 20 then
     raise exception 'customer_phone must be 7-20 characters';
+  end if;
+  -- Optional email: trimmed; empty becomes NULL; format sanity-checked.
+  v_email := trim(coalesce(p_customer_email, ''));
+  if length(v_email) > 320 then
+    raise exception 'customer_email must be at most 320 characters';
+  end if;
+  if v_email <> '' and position('@' in v_email) not between 2 and length(v_email) - 1 then
+    raise exception 'customer_email must be a valid address';
+  end if;
+  -- Optional notes: trimmed; empty becomes NULL.
+  v_notes := trim(coalesce(p_notes, ''));
+  if length(v_notes) > 2000 then
+    raise exception 'notes must be at most 2000 characters';
   end if;
 
   -- 3. JSON structure: non-empty array of {product_id, quantity}.
@@ -159,9 +178,9 @@ begin
 
     begin
       insert into public.orders
-        (user_id, order_number, customer_name, customer_phone, subtotal, total, status)
+        (user_id, order_number, customer_name, customer_phone, customer_email, notes, subtotal, total, status)
       values
-        (v_user, v_order_number, v_name, v_phone, v_subtotal, v_subtotal, 'pending')
+        (v_user, v_order_number, v_name, v_phone, nullif(v_email, ''), nullif(v_notes, ''), v_subtotal, v_subtotal, 'pending')
       returning id into v_id;
       exit;
     exception when unique_violation then
@@ -198,6 +217,6 @@ $$;
 
 -- Execution: customer-facing RPC granted to authenticated only.
 -- (service_role intentionally not granted; it is not needed for customer checkout.)
-revoke execute on function public.create_order(text, text, jsonb) from public;
-revoke execute on function public.create_order(text, text, jsonb) from anon;
-grant execute on function public.create_order(text, text, jsonb) to authenticated;
+revoke execute on function public.create_order(text, text, text, text, jsonb) from public;
+revoke execute on function public.create_order(text, text, text, text, jsonb) from anon;
+grant execute on function public.create_order(text, text, text, text, jsonb) to authenticated;

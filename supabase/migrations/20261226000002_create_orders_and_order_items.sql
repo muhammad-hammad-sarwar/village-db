@@ -14,6 +14,8 @@ create table if not exists public.orders (
   order_number text not null unique,
   customer_name text not null,
   customer_phone text not null,
+  customer_email text null check (char_length(customer_email) <= 320),
+  notes text null check (char_length(notes) <= 2000),
   subtotal numeric(10, 2) not null check (subtotal >= 0),
   total numeric(10, 2) not null check (total >= 0),
   status text not null default 'pending'

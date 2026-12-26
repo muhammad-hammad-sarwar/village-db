@@ -13,8 +13,8 @@ const steps = [
     icon: PhoneIcon,
   },
   {
-    title: "Pickup or Delivery",
-    text: "Once the details are confirmed, we'll guide you through the next steps for your selected order method.",
+    title: "Store Pickup",
+    text: "Your order is collected at the store. Once availability is confirmed, we'll share the pickup details with you.",
     icon: BasketIcon,
   },
 ];

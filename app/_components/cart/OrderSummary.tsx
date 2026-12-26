@@ -31,18 +31,9 @@ export default function OrderSummary() {
         <Row label="Subtotal">{formatMoney(Math.round(subtotal * 100))}</Row>
       </dl>
 
-      <dl className="mt-2 border-t border-line pt-2">
-        <Row label="Delivery fee">
-          <span className="text-xs italic text-muted">To be confirmed</span>
-        </Row>
-        <Row label="Taxes">
-          <span className="text-xs italic text-muted">As applicable</span>
-        </Row>
-      </dl>
-
       <div className="mt-2 flex items-baseline justify-between border-t border-line pt-4">
         <p className="font-slab text-sm font-medium text-forest-deep">
-          Estimated Total
+          Total
         </p>
         <p className="font-slab text-2xl font-semibold text-forest-deep">
           {formatMoney(Math.round(subtotal * 100))}

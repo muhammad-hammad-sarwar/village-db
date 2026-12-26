@@ -1,120 +1,150 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type SubmitEvent } from "react";
-import { ArrowRight, CheckIcon, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, ShieldCheck } from "lucide-react";
+import { BasketIcon } from "../ui/icons";
 import Field, { controlClass } from "../ui/Field";
 import CheckoutStep from "./CheckoutStep";
-import OrderMethodChoice from "./OrderMethodChoice";
+import { createClient } from "@/lib/supabase/client";
+import { isValidPhone, normalizePhone } from "@/lib/phone";
+import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
+import { clearCart } from "@/features/cart/cartSlice";
+import { selectCartItems } from "@/features/cart/cartSelectors";
 
-type FieldName = "fullName" | "phone" | "email" | "method";
+type FieldName = "fullName" | "phone" | "email";
 type Errors = Partial<Record<FieldName, string>>;
-type Status = "idle" | "submitting" | "success" | "error";
+type Status = "idle" | "submitting";
 
 /** Order in which the first invalid field gets focus */
-const FIELD_ORDER: FieldName[] = ["fullName", "phone", "email", "method"];
+const FIELD_ORDER: FieldName[] = ["fullName", "phone", "email"];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validate(data: FormData): Errors {
-  const get = (k: string) => String(data.get(k) ?? "").trim();
-  const errors: Errors = {};
+/** Preserve the intended destination the way the app's sign-in flow expects. */
+function signInRedirectUrl() {
+  const next = encodeURIComponent(window.location.pathname + window.location.search);
+  return `/sign-in?next=${next}`;
+}
 
-  if (!get("fullName")) errors.fullName = "Please enter your full name.";
-
-  const phone = get("phone");
-  if (!phone) errors.phone = "Please enter a mobile phone number.";
-  else if (phone.replace(/\D/g, "").length < 7)
-    errors.phone = "Please enter a valid phone number.";
-
-  const email = get("email");
-  if (email && !EMAIL_RE.test(email))
-    errors.email = "Please enter a valid email address, or leave this blank.";
-
-  if (!get("method"))
-    errors.method = "Please choose how you'd like to receive your order.";
-
-  return errors;
+function orderErrorText(message?: string) {
+  if (message?.includes("not available")) {
+    return "One of the items in your cart is no longer available. Please review your cart and try again.";
+  }
+  return "Something went wrong and your order wasn't sent. Please try again, or call the store.";
 }
 
 export default function CheckoutForm() {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const items = useAppSelector(selectCartItems);
+
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
-  const [contact, setContact] = useState({ name: "", phone: "" });
+  const [errorMsg, setErrorMsg] = useState("");
 
   async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (status === "submitting") return;
+
     const form = e.currentTarget;
     const data = new FormData(form);
 
     // Honeypot: people never see this field, bots tend to fill it
     if (String(data.get("website") ?? "")) return;
 
-    const found = validate(data);
+    const name = String(data.get("fullName") ?? "").trim();
+    const phoneRaw = String(data.get("phone") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim().toLowerCase();
+    const notes = String(data.get("notes") ?? "").trim();
+    const phone = normalizePhone(phoneRaw);
+
+    const found: Errors = {};
+    if (!name) found.fullName = "Please enter your full name.";
+    else if (name.length > 100)
+      found.fullName = "Please keep your name under 100 characters.";
+
+    if (!phoneRaw) found.phone = "Please enter a mobile phone number.";
+    else if (!isValidPhone(phone))
+      found.phone = "Please enter a valid phone number.";
+
+    if (email && !EMAIL_RE.test(email))
+      found.email = "Please enter a valid email address, or leave this blank.";
+
     setErrors(found);
     const firstInvalid = FIELD_ORDER.find((k) => found[k]);
     if (firstInvalid) {
-      const id = firstInvalid === "method" ? "method-pickup" : firstInvalid;
-      document.getElementById(id)?.focus();
+      document.getElementById(firstInvalid)?.focus();
+      return;
+    }
+
+    if (items.length === 0) {
+      setErrorMsg("Your cart is empty. Add a few items before placing an order.");
       return;
     }
 
     setStatus("submitting");
-    try {
-      // TODO: send the order to Supabase (orders + order_items) together with
-      // the cart items, then clear the cart.
-      const payload = Object.fromEntries(data);
-      void payload;
+    setErrorMsg("");
 
-      setContact({
-        name: String(data.get("fullName")).trim(),
-        phone: String(data.get("phone")).trim(),
+    try {
+      const supabase = createClient();
+
+      // Re-verify the authenticated user before submitting.
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) {
+        setStatus("idle");
+        router.replace(signInRedirectUrl());
+        return;
+      }
+
+      // Only ids + quantities are sent; the RPC prices everything
+      // server-side and never trusts client-supplied amounts.
+      const p_items = items.map((item) => ({
+        product_id: item.product.id,
+        quantity: item.quantity,
+      }));
+
+      const { data: order, error: rpcError } = await supabase.rpc("create_order", {
+        p_customer_name: name,
+        p_customer_phone: phone,
+        p_customer_email: email ? email : null,
+        p_notes: notes ? notes : null,
+        p_items,
       });
-      setStatus("success");
+
+      if (rpcError) {
+        setStatus("idle");
+        // Session lost between getUser() and the RPC: send them to sign in.
+        if (rpcError.code === "42501") {
+          router.replace(signInRedirectUrl());
+          return;
+        }
+        // Business errors are already user-facing messages; anything else
+        // gets a generic message so no database details leak.
+        setErrorMsg(
+          rpcError.message?.includes("not available") ||
+            rpcError.message?.includes("must be")
+            ? rpcError.message
+            : "Something went wrong and your order wasn't sent. Please try again, or call the store.",
+        );
+        return;
+      }
+
+      // Success: clear the Redux cart (the persistence listener also clears
+      // localStorage), then go to the confirmation page.
+      dispatch(clearCart());
+      router.replace(
+        `/checkout/confirmation?ref=${encodeURIComponent(order.order_number)}`,
+      );
     } catch {
-      setStatus("error");
+      setStatus("idle");
+      setErrorMsg(
+        "Something went wrong and your order wasn't sent. Please try again, or call the store.",
+      );
     }
   }
 
   const err = (k: FieldName) => (errors[k] ? `${k}-error` : undefined);
   const invalid = (k: FieldName) => (errors[k] ? true : undefined);
-
-  if (status === "success") {
-    const firstName = contact.name.split(" ")[0];
-    return (
-      <section
-        role="status"
-        className="rounded-card border border-line bg-white p-8 text-center shadow-card sm:p-12"
-      >
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-mist text-forest">
-          <CheckIcon className="size-7" />
-        </span>
-        <h2 className="mt-5 font-slab text-2xl font-medium text-forest-deep">
-          Thank you, {firstName}!
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-          We&rsquo;ve received your order. Our team will review your items,
-          confirm availability and contact you at{" "}
-          <span className="font-semibold text-ink">{contact.phone}</span> about
-          the final details.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 rounded-pill bg-forest px-6 py-3 text-sm font-semibold text-paper transition-colors hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            Continue Shopping
-            <ArrowRight className="size-4" />
-          </Link>
-          <Link
-            href="/"
-            className="rounded-pill border border-line px-6 py-3 text-sm font-semibold text-forest-deep transition-colors hover:bg-cream focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
-          >
-            Back to Home
-          </Link>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="relative space-y-6">
@@ -128,11 +158,17 @@ export default function CheckoutForm() {
 
       <CheckoutStep step={1} title="Your Contact Information">
         <div className="grid gap-4">
-          <Field htmlFor="fullName" label="Full Name" required error={errors.fullName}>
+          <Field
+            htmlFor="fullName"
+            label="Full Name"
+            required
+            error={errors.fullName}
+          >
             <input
               id="fullName"
               name="fullName"
               type="text"
+              maxLength={100}
               autoComplete="name"
               placeholder="e.g. Jordan Smith"
               aria-invalid={invalid("fullName")}
@@ -155,18 +191,24 @@ export default function CheckoutForm() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="(555) 123-4567"
+                placeholder="e.g. 0300 1234567"
                 aria-invalid={invalid("phone")}
                 aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
                 className={controlClass}
               />
             </Field>
 
-            <Field htmlFor="email" label="Email Address" optional error={errors.email}>
+            <Field
+              htmlFor="email"
+              label="Email Address"
+              optional
+              error={errors.email}
+            >
               <input
                 id="email"
                 name="email"
                 type="email"
+                maxLength={320}
                 autoComplete="email"
                 placeholder="you@example.com"
                 aria-invalid={invalid("email")}
@@ -178,8 +220,21 @@ export default function CheckoutForm() {
         </div>
       </CheckoutStep>
 
-      <CheckoutStep step={2} title="Choose Your Order Method">
-        <OrderMethodChoice error={errors.method} />
+      <CheckoutStep step={2} title="Order Method">
+        <div className="flex gap-3 rounded-card bg-cream p-4">
+          <span className="grid size-9 shrink-0 place-items-center rounded-control bg-white text-forest shadow-card">
+            <BasketIcon className="size-5" aria-hidden />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-forest-deep">
+              Store Pickup Only
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              Your order will be prepared at the store. Our team will contact
+              you to confirm pickup arrangements after reviewing your order.
+            </p>
+          </div>
+        </div>
       </CheckoutStep>
 
       <CheckoutStep step={3} title="Anything Else We Should Know?">
@@ -187,12 +242,13 @@ export default function CheckoutForm() {
           htmlFor="notes"
           label="Order Notes"
           optional
-          hint="Examples: preferred product alternatives, special deli preparation requests, or additional delivery instructions."
+          hint="Examples: preferred product alternatives or special preparation requests."
         >
           <textarea
             id="notes"
             name="notes"
             rows={3}
+            maxLength={2000}
             placeholder="Add any special instructions or details about your order..."
             aria-describedby="notes-hint"
             className={`${controlClass} resize-y`}
@@ -219,13 +275,12 @@ export default function CheckoutForm() {
       </CheckoutStep>
 
       <section className="rounded-card border border-line bg-white p-5 shadow-card sm:p-6">
-        {status === "error" && (
+        {errorMsg && (
           <p
             role="alert"
             className="mb-4 rounded-control border border-maroon/30 bg-blush/60 px-4 py-3 text-sm text-maroon-deep"
           >
-            Something went wrong and your order wasn&rsquo;t sent. Please try
-            again, or call the store.
+            {errorMsg}
           </p>
         )}
 
