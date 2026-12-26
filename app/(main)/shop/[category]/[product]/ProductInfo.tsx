@@ -1,6 +1,11 @@
+"use client";
+
+import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import Link from "next/link";
 import type { Product } from "@/types/product";
 import { getPackLabel } from "@/lib/products";
+import { addToCart, incrementQuantity, decrementQuantity } from "@/features/cart/cartSlice";
+import { selectCartItemQuantity } from "@/features/cart/cartSelectors";
 import { Icon } from "@/app/_components/product/Icon";
 
 interface ProductInfoProps {
@@ -35,7 +40,21 @@ function FulfilmentCard({
 }
 
 export default function ProductInfo({ product }: ProductInfoProps) {
+  const dispatch = useAppDispatch();
   const pack = getPackLabel(product);
+  const quantityInCart = useAppSelector((state) => selectCartItemQuantity(state, product.id));
+
+  const handleAddToCart = () => {
+    dispatch(addToCart(product));
+  };
+
+  const handleIncrement = () => {
+    dispatch(incrementQuantity(product.id));
+  };
+
+  const handleDecrement = () => {
+    dispatch(decrementQuantity(product.id));
+  };
 
   return (
     <div>
@@ -64,25 +83,37 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         )}
       </div>
 
-      {/* Static: no quantity or cart behaviour yet */}
+      {/* Quantity selector and Add to Cart */}
       <div className="mt-5 flex gap-3">
         <div className="inline-flex h-12 items-center rounded-control border border-line bg-paper">
-          <span className="grid h-full w-10 place-items-center text-forest-deep">
+          <button
+            type="button"
+            onClick={handleDecrement}
+            disabled={quantityInCart <= 0}
+            aria-label={`Decrease quantity of ${product.name}`}
+            className="grid h-full w-10 place-items-center text-forest-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors hover:bg-cream"
+          >
             <Icon name="minus" />
+          </button>
+          <span className="w-8 text-center text-sm font-semibold tabular-nums text-forest-deep">
+            {Math.max(quantityInCart, 1)}
           </span>
-          <span className="w-8 text-center text-sm font-semibold tabular-nums">
-            1
-          </span>
-          <span className="grid h-full w-10 place-items-center text-forest-deep">
+          <button
+            type="button"
+            onClick={handleIncrement}
+            aria-label={`Increase quantity of ${product.name}`}
+            className="grid h-full w-10 place-items-center text-forest-deep transition-colors hover:bg-cream"
+          >
             <Icon name="plus" />
-          </span>
+          </button>
         </div>
         <button
           type="button"
+          onClick={handleAddToCart}
           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-forest text-sm font-semibold text-white transition hover:bg-forest-deep"
         >
           <Icon name="cart" className="h-[18px] w-[18px]" />
-          Add to Cart
+          {quantityInCart > 0 ? "Update Cart" : "Add to Cart"}
         </button>
       </div>
 

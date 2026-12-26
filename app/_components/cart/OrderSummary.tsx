@@ -1,7 +1,14 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useAppSelector } from "@/lib/redux/hooks";
 import Panel from "../ui/Panel";
 import { formatMoney } from "@/lib/cart";
+import {
+  selectCartTotalQuantity,
+  selectCartSubtotal,
+} from "@/features/cart/cartSelectors";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -13,14 +20,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-type Props = { itemCount: number; /** cents */ subtotal: number };
+export default function OrderSummary() {
+  const itemCount = useAppSelector(selectCartTotalQuantity);
+  const subtotal = useAppSelector(selectCartSubtotal);
 
-export default function OrderSummary({ itemCount, subtotal }: Props) {
   return (
     <Panel title="Order Summary" className="lg:sticky lg:top-24">
       <dl>
         <Row label="Items">{itemCount}</Row>
-        <Row label="Subtotal">{formatMoney(subtotal)}</Row>
+        <Row label="Subtotal">{formatMoney(Math.round(subtotal * 100))}</Row>
       </dl>
 
       <dl className="mt-2 border-t border-line pt-2">
@@ -37,7 +45,7 @@ export default function OrderSummary({ itemCount, subtotal }: Props) {
           Estimated Total
         </p>
         <p className="font-slab text-2xl font-semibold text-forest-deep">
-          {formatMoney(subtotal)}
+          {formatMoney(Math.round(subtotal * 100))}
         </p>
       </div>
       <p className="mt-3 text-xs italic leading-relaxed text-muted">
