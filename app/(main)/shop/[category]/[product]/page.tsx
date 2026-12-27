@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { products, getProductByCategoryAndSlug, getProductSeo } from "@/lib/products";
+import { getProductSeo } from "@/lib/productMeta";
+import { fetchProductBySlugs, fetchRelatedForProduct } from "@/lib/shopData";
 import ProductContent from "./ProductContent";
 import ProductStructuredData from "./ProductStructuredData";
 
@@ -10,16 +11,9 @@ interface PageProps {
   params: Promise<{ category: string; product: string }>;
 }
 
-export async function generateStaticParams() {
-  return products.map((p) => ({
-    category: p.category.replace(/&/g, "").trim().replace(/\s+/g, "-").toLowerCase(),
-    product: p.name.trim().replace(/\s+/g, "-").toLowerCase(),
-  }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { category, product } = await params;
-  const foundProduct = getProductByCategoryAndSlug(category, product);
+  const foundProduct = await fetchProductBySlugs(category, product);
 
   if (!foundProduct) {
     return {
@@ -56,11 +50,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProductPage({ params }: PageProps) {
   const { category, product } = await params;
-  const foundProduct = getProductByCategoryAndSlug(category, product);
+  const foundProduct = await fetchProductBySlugs(category, product);
 
   if (!foundProduct) {
     notFound();
   }
+
+  const related = await fetchRelatedForProduct(foundProduct, 4);
 
   return (
     <>
@@ -69,7 +65,7 @@ export default async function ProductPage({ params }: PageProps) {
         categorySlug={category}
         productSlug={product}
       />
-      <ProductContent product={foundProduct} />
+      <ProductContent product={foundProduct} related={related} />
     </>
   );
 }

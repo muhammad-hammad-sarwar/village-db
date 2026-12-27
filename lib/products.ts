@@ -264,7 +264,7 @@ export function getProductSeo(p: Product) {
     title: p.seo?.title ?? (pack ? `${p.name} - ${pack}` : p.name),
     description:
       p.seo?.description ??
-      `Order ${p.name}${pack ? ` (${pack})` : ""} online from Village DB Food Mart. Pay at pickup or on local delivery.`,
+      `Order ${p.name}${pack ? ` (${pack})` : ""} online from Village DB Food Mart. Pick up in store and pay at pickup.`,
     keywords: p.seo?.keywords ?? [
       name,
       `buy ${name} online`,
