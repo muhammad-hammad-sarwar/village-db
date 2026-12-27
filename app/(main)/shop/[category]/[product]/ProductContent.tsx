@@ -1,5 +1,4 @@
 import type { Product } from "@/types/product";
-import { getRelatedProducts } from "@/lib/products";
 import { Suspense } from "react";
 import ProductGallery from "@/app/_components/product/ProductGallery";
 import ProductTabs from "@/app/_components/product/ProductTabs";
@@ -9,6 +8,7 @@ import ProductInfo from "./ProductInfo";
 
 interface ProductContentProps {
   product: Product;
+  related: Product[];
 }
 
 function RelatedProductsSkeleton() {
@@ -44,8 +44,7 @@ function RelatedProductsSkeleton() {
   );
 }
 
-export default function ProductContent({ product }: ProductContentProps) {
-  const related = getRelatedProducts(product, 4);
+export default function ProductContent({ product, related }: ProductContentProps) {
   const categoryHref = `/shop?category=${encodeURIComponent(product.category)}`;
 
   const crumbs = [
@@ -61,7 +60,7 @@ export default function ProductContent({ product }: ProductContentProps) {
         <Breadcrumbs items={crumbs} />
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
-          <ProductGallery images={product.images} />
+          <ProductGallery images={product.images} art={product.art} />
 
           <ProductInfo product={product} />
         </div>

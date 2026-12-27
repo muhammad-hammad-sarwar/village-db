@@ -31,6 +31,9 @@ export const DEPARTMENT_CATEGORY: Record<string, string> = {
   "personal-care": "Personal Care",
   "baby-essentials": "Baby Essentials",
   "fresh-deli": "Fresh Deli",
+  chocolates: "Chocolates",
+  drinks: "Drinks",
+  "fresh-food": "Fresh Food",
 };
 
 /** URL facet key → Postgres column on public.products. */
@@ -312,4 +315,29 @@ export async function fetchRelatedProducts(limit = 4): Promise<Product[]> {
  */
 export async function fetchPopularProducts(limit = 4): Promise<Product[]> {
   return fetchRelatedProducts(limit);
+}
+
+/** One active product by id (ids are the URL slugs). */
+export async function fetchProductById(id: string): Promise<Product | undefined> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("id", id)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toProduct(data as ProductRow) : undefined;
+}
+
+/** Other active products in the same category. */
+export async function fetchSimilarProducts(product: Product, limit = 4): Promise<Product[]> {
+  const { products } = await fetchProductPage({
+    category: product.category,
+    filters: emptyFilters,
+    sort: "featured",
+    page: 1,
+    pageSize: limit + 1,
+  });
+  return products.filter((p) => p.id !== product.id).slice(0, limit);
 }

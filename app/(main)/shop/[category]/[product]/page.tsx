@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { products, getProductByCategoryAndSlug, getProductSeo } from "@/lib/products";
+import { Suspense } from "react";
+import { getProductSeo } from "@/lib/products";
+import { fetchProductById, fetchSimilarProducts } from "@/lib/shopData";
 import ProductContent from "./ProductContent";
 import ProductStructuredData from "./ProductStructuredData";
 
@@ -10,16 +12,15 @@ interface PageProps {
   params: Promise<{ category: string; product: string }>;
 }
 
-export async function generateStaticParams() {
-  return products.map((p) => ({
-    category: p.category.replace(/&/g, "").trim().replace(/\s+/g, "-").toLowerCase(),
-    product: p.name.trim().replace(/\s+/g, "-").toLowerCase(),
-  }));
+// Cache Components needs one sample route at build time; every other product
+// renders on demand from the database.
+export function generateStaticParams() {
+  return [{ category: "chocolates", product: "kit-kat-bar-1-5-oz" }];
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { category, product } = await params;
-  const foundProduct = getProductByCategoryAndSlug(category, product);
+  const foundProduct = await fetchProductById(product);
 
   if (!foundProduct) {
     return {
@@ -54,13 +55,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function ProductPage({ params }: PageProps) {
+export default function ProductPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={<div className="container-page py-10 text-muted">Loading product…</div>}
+    >
+      <ProductSection params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductSection({ params }: PageProps) {
   const { category, product } = await params;
-  const foundProduct = getProductByCategoryAndSlug(category, product);
+  const foundProduct = await fetchProductById(product);
 
   if (!foundProduct) {
     notFound();
   }
+
+  const related = await fetchSimilarProducts(foundProduct);
 
   return (
     <>
@@ -69,7 +82,7 @@ export default async function ProductPage({ params }: PageProps) {
         categorySlug={category}
         productSlug={product}
       />
-      <ProductContent product={foundProduct} />
+      <ProductContent product={foundProduct} related={related} />
     </>
   );
 }
