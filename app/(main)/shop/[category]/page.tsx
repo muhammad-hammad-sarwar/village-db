@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
 import { categoryPages } from "@/lib/categoryPages";
 import { exploreCategories } from "@/lib/exploreCategories";
 import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
@@ -9,6 +9,18 @@ import SnacksHeroArt from "@/app/_components/shop/SnacksHeroArt";
 import ProductCatalog from "@/app/_components/shop/ProductCatalog";
 import BulkOrderBanner from "@/app/_components/common/BulkOrderBanner";
 import ExploreCategories from "@/app/_components/common/ExploreCategories";
+import {
+  canonicalPageHref,
+  DEPARTMENT_CATEGORY,
+  fetchFacetCounts,
+  fetchProductPage,
+  toUrlSearchParams,
+} from "@/lib/shopData";
+import {
+  parseFiltersFromParams,
+  parsePageFromParams,
+  parseSortFromParams,
+} from "@/lib/urlParams";
 
 // export const dynamicParams = false;
 
@@ -75,15 +87,64 @@ function ProductCatalogSkeleton() {
   );
 }
 
-export default async function CategoryPage({
+export default function CategoryPage({
   params,
+  searchParams,
 }: PageProps<"/shop/[category]">) {
+  return (
+    <div className="container-page pt-5 pb-20">
+      {/* The Supabase client is cookies()-backed, so everything that reads
+          params/searchParams or fetches data lives inside this Suspense
+          boundary (PPR keeps the shell statically prerenderable). */}
+      <Suspense fallback={<ProductCatalogSkeleton />}>
+        <CategorySection params={params} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function CategorySection({
+  params,
+  searchParams,
+}: {
+  params: PageProps<"/shop/[category]">["params"];
+  searchParams: PageProps<"/shop/[category]">["searchParams"];
+}) {
   const { category } = await params;
   const content = categoryPages[category];
   if (!content) notFound();
 
+  const sp = await searchParams;
+  const urlParams = toUrlSearchParams(sp);
+  const filters = parseFiltersFromParams(urlParams);
+  const sort = parseSortFromParams(urlParams);
+  const requestedPage = parsePageFromParams(urlParams);
+
+  // The URL key is not necessarily the stored category value.
+  const dbCategory = DEPARTMENT_CATEGORY[category];
+
+  const [catalogue, facet] = await Promise.all([
+    fetchProductPage({
+      category: dbCategory,
+      filters,
+      sort,
+      page: requestedPage,
+      pageSize: content.catalog.pageSize ?? 12,
+    }),
+    fetchFacetCounts({
+      category: dbCategory,
+      facetKey: content.catalog.tabKey,
+    }),
+  ]);
+
+  // Out-of-range page: redirect to the canonical URL so the displayed
+  // slice, pagination controls and browser URL always agree.
+  if (catalogue.safePage !== requestedPage) {
+    redirect(`/shop/${category}${canonicalPageHref(sp, catalogue.safePage)}`);
+  }
+
   return (
-    <div className="container-page pt-5 pb-20">
+    <>
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -103,9 +164,15 @@ export default async function CategoryPage({
       </div>
 
       {/* key resets filters and page number when the category changes */}
-      <Suspense fallback={<ProductCatalogSkeleton />}>
-        <ProductCatalog key={category} {...content.catalog} />
-      </Suspense>
+      <ProductCatalog
+        key={category}
+        {...content.catalog}
+        products={catalogue.products}
+        totalCount={catalogue.totalCount}
+        allCount={facet.total}
+        safePage={catalogue.safePage}
+        optionCounts={{ [content.catalog.tabKey]: facet.counts }}
+      />
 
       <div className="mt-24 space-y-20">
         <BulkOrderBanner
@@ -114,6 +181,6 @@ export default async function CategoryPage({
         />
         <ExploreCategories categories={exploreCategories} />
       </div>
-    </div>
+    </>
   );
 }

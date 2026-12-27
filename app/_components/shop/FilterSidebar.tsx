@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import type { FilterGroup, Product } from "@/types/product";
+import type { FacetKey, FilterGroup } from "@/types/product";
 import CheckboxGroup from "./CheckboxGroup";
 import FilterSection from "./FilterSection";
 import { emptyFilters, type Filters } from "./filters";
 
 interface FilterSidebarProps {
-  products: Product[];
+  /**
+   * Database-computed option counts for show-count groups (value → count).
+   * Computed catalogue-wide in Postgres (lib/shopData.ts); when a group has
+   * no counts, options render without a number.
+   */
+  optionCounts?: Partial<Record<FacetKey, Record<string, number>>>;
   groups: FilterGroup[];
   filters: Filters;
   onChange: (filters: Filters) => void;
@@ -17,7 +22,7 @@ interface FilterSidebarProps {
 const DEBOUNCE_MS = 400;
 
 export default function FilterSidebar({
-  products,
+  optionCounts,
   groups,
   filters,
   onChange,
@@ -67,9 +72,7 @@ export default function FilterSidebar({
       <CheckboxGroup
         options={options.map((value) => ({
           value,
-          count: showCount
-            ? products.filter((p) => p[key] === value).length
-            : undefined,
+          count: showCount ? optionCounts?.[key]?.[value] ?? 0 : undefined,
         }))}
         selected={filters.selected[key] ?? []}
         onChange={(next) =>
