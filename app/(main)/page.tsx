@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Hero from "../_components/home/Hero";
 import MarqueeStrip from "../_components/home/MarqueeStrip";
@@ -51,7 +52,11 @@ export default function HomePage() {
       <Hero />
       <MarqueeStrip />
       <CategoryShowcase />
-      <PopularPicks />
+      {/* PopularPicks fetches from Supabase (cookies-backed); the Suspense
+          boundary keeps the rest of the homepage statically prerenderable. */}
+      <Suspense fallback={null}>
+        <PopularPicks />
+      </Suspense>
       <FreshBanner />
       <OurStory />
       <BulkOrders />

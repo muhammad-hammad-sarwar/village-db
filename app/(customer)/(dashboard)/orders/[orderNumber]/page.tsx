@@ -1,34 +1,24 @@
-"use client";
+import { Suspense } from "react";
+import OrderDetailView from "./OrderDetailView";
 
-import Link from "next/link";
-import { use } from "react";
-import { ArrowLeft } from "lucide-react";
-import OrderDetail from "../../../_components/dashboard/OrderDetails";
-
-// Order details view for /orders/<order_number>.
-// NOTE: the OrderDetail component below is still mock/static content (see
-// app/_components/dashboard/OrderDetails.tsx). When wired to real data,
-// fetch by `orderNumber` from public.orders + order_items (RLS scopes rows
-// to the signed-in user) and place replacement decisions / status updates
-// here.
+// The client view reads `params` (via React's `use`); under PPR that
+// dynamic access must sit inside a Suspense boundary, so the page itself
+// stays a static server shell.
 export default function OrderDetailPage({
   params,
 }: {
   params: Promise<{ orderNumber: string }>;
 }) {
-  const { orderNumber } = use(params);
-
   return (
-    <div className="space-y-6">
-      <Link
-        href="/orders"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition hover:text-forest-deep"
-      >
-        <ArrowLeft className="size-4" />
-        Back to orders
-      </Link>
-
-      <OrderDetail orderRef={orderNumber} />
-    </div>
+    <Suspense
+      fallback={
+        <div className="space-y-4" aria-hidden="true">
+          <div className="h-5 w-32 animate-pulse rounded-control bg-line/60" />
+          <div className="h-40 animate-pulse rounded-card bg-line/60" />
+        </div>
+      }
+    >
+      <OrderDetailView params={params} />
+    </Suspense>
   );
 }

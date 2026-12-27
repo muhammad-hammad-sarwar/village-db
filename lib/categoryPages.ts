@@ -1,11 +1,18 @@
-import { ProductCatalogProps } from "@/app/_components/shop/ProductCatalog";
-import {
-  snacks,
-  groceries,
-  personalCare,
-  babyEssentials,
-  freshDeli,
-} from "./snacks";
+import type { ProductCatalogProps } from "@/app/_components/shop/ProductCatalog";
+
+/**
+ * Static UI config for a department catalogue. The data-carrying props
+ * (`products`, `totalCount`, `allCount`, `safePage`, `optionCounts`) are
+ * supplied by the server at render time (see lib/shopData.ts).
+ */
+export type CategoryCatalogConfig = Omit<
+  ProductCatalogProps,
+  | "products"
+  | "totalCount"
+  | "allCount"
+  | "safePage"
+  | "optionCounts"
+>;
 
 export interface CategoryPageContent {
   title: string;
@@ -13,7 +20,7 @@ export interface CategoryPageContent {
   note: string;
   bulkEyebrow: string;
   bulkDescription: string;
-  catalog: ProductCatalogProps;
+  catalog: CategoryCatalogConfig;
 }
 
 /** One entry per category. The key is the URL: /shop/<key> */
@@ -27,7 +34,6 @@ export const categoryPages: Record<string, CategoryPageContent> = {
     bulkDescription:
       "Need larger quantities for an event, gathering or business? Place a bulk order request and let our team help arrange it.",
     catalog: {
-      products: snacks,
       tabKey: "subcategory",
       allTabLabel: "All Snacks",
       allHeading: "All Snacks & Candy",
@@ -83,7 +89,6 @@ export const categoryPages: Record<string, CategoryPageContent> = {
     bulkDescription:
       "Need groceries in larger quantities for your household, restaurant, event or business? Submit a bulk order request and let our team help arrange it.",
     catalog: {
-      products: groceries,
       tabKey: "subcategory",
       allTabLabel: "All Groceries",
       allHeading: "All Groceries",
@@ -141,7 +146,6 @@ export const categoryPages: Record<string, CategoryPageContent> = {
     bulkDescription:
       "Need personal care products in larger quantities for your family, workplace, salon or business? Submit a bulk order request and our team will help arrange it.",
     catalog: {
-      products: personalCare,
       tabKey: "subcategory",
       allTabLabel: "All Personal Care",
       allHeading: "All Personal Care Products",
@@ -205,7 +209,6 @@ export const categoryPages: Record<string, CategoryPageContent> = {
     bulkDescription:
       "Need diapers, wipes, feeding supplies or other baby essentials in larger quantities? Submit a bulk order request and let our team help arrange it.",
     catalog: {
-      products: babyEssentials,
       tabKey: "subcategory",
       allTabLabel: "All Baby Essentials",
       allHeading: "All Baby Essentials",
@@ -269,7 +272,6 @@ export const categoryPages: Record<string, CategoryPageContent> = {
     bulkDescription:
       "Ordering fresh meat, deli selections or larger quantities for an event or business? Submit a bulk order request and our team will help coordinate your order.",
     catalog: {
-      products: freshDeli,
       tabKey: "subcategory",
       allTabLabel: "All Fresh Deli",
       allHeading: "All Fresh Deli",
