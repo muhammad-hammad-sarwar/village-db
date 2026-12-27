@@ -22,15 +22,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Preserve the intended destination the way the app's sign-in flow expects. */
 function signInRedirectUrl() {
-  const next = encodeURIComponent(window.location.pathname + window.location.search);
+  const next = encodeURIComponent(
+    window.location.pathname + window.location.search,
+  );
   return `/sign-in?next=${next}`;
-}
-
-function orderErrorText(message?: string) {
-  if (message?.includes("not available")) {
-    return "One of the items in your cart is no longer available. Please review your cart and try again.";
-  }
-  return "Something went wrong and your order wasn't sent. Please try again, or call the store.";
 }
 
 export default function CheckoutForm() {
@@ -50,11 +45,13 @@ export default function CheckoutForm() {
     const data = new FormData(form);
 
     // Honeypot: people never see this field, bots tend to fill it
-    if (String(data.get("website") ?? "")) return;
+    // if (String(data.get("website") ?? "")) return;
 
     const name = String(data.get("fullName") ?? "").trim();
     const phoneRaw = String(data.get("phone") ?? "").trim();
-    const email = String(data.get("email") ?? "").trim().toLowerCase();
+    const email = String(data.get("email") ?? "")
+      .trim()
+      .toLowerCase();
     const notes = String(data.get("notes") ?? "").trim();
     const phone = normalizePhone(phoneRaw);
 
@@ -78,7 +75,9 @@ export default function CheckoutForm() {
     }
 
     if (items.length === 0) {
-      setErrorMsg("Your cart is empty. Add a few items before placing an order.");
+      setErrorMsg(
+        "Your cart is empty. Add a few items before placing an order.",
+      );
       return;
     }
 
@@ -103,13 +102,16 @@ export default function CheckoutForm() {
         quantity: item.quantity,
       }));
 
-      const { data: order, error: rpcError } = await supabase.rpc("create_order", {
-        p_customer_name: name,
-        p_customer_phone: phone,
-        p_customer_email: email ? email : null,
-        p_notes: notes ? notes : null,
-        p_items,
-      });
+      const { data: order, error: rpcError } = await supabase.rpc(
+        "create_order",
+        {
+          p_customer_name: name,
+          p_customer_phone: phone,
+          p_customer_email: email ? email : null,
+          p_notes: notes ? notes : null,
+          p_items,
+        },
+      );
 
       if (rpcError) {
         setStatus("idle");
@@ -267,8 +269,8 @@ export default function CheckoutForm() {
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               Submit your order now. Our team will review your items, confirm
-              availability and contact you regarding the final order details
-              and payment arrangements.
+              availability and contact you regarding the final order details and
+              payment arrangements.
             </p>
           </div>
         </div>
