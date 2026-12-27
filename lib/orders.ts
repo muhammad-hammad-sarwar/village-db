@@ -1,4 +1,4 @@
-import { DEMO_ITEMS, type CartItem } from "@/lib/cart";
+import type { CartItem } from "@/lib/cart";
 
 export type OrderMethod = "pickup" | "delivery";
 
@@ -42,15 +42,3 @@ export function formatSubmitted(iso: string) {
   const d = new Date(iso);
   return `${dateFmt.format(d)} at ${timeFmt.format(d)}`;
 }
-
-export const DEMO_ORDER: PlacedOrder = {
-  ref: "VDB-2026-25243",
-  submittedAt: "2026-12-04T11:07:00Z",
-  customer: {
-    name: "Jordan Smith",
-    phone: "(555) 123-4567",
-    email: "jordan.smith@email.com",
-  },
-  method: "pickup",
-  items: DEMO_ITEMS,
-};

@@ -2,7 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 const STAFF_ROLES = ["staff", "admin", "owner"];
-const SIGNED_IN_ONLY = ["/dashboard", "/orders", "/messages", "/wishlist", "/profile"];
+const SIGNED_IN_ONLY = [
+  "/dashboard",
+  "/orders",
+  "/messages",
+  "/wishlist",
+  "/profile",
+  "/checkout",
+];
 const SIGNED_OUT_ONLY = ["/sign-in", "/sign-up", "/forgot-password"];
 const KEPT_HEADERS = ["cache-control", "expires", "pragma"];
 

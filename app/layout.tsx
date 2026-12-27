@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Roboto_Slab } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -36,7 +37,14 @@ export default function RootLayout({
       lang="en"
       className={`${dmSans.variable} ${robotoSlab.variable} h-full`}
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        {children}
+        {/* Global toast notifications (order placement, auth notices, …) */}
+        <Toaster
+          position="top-center"
+          toastOptions={{ duration: 4000 }}
+        />
+      </body>
     </html>
   );
 }

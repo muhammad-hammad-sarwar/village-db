@@ -1,10 +1,16 @@
-import { getPopularProducts } from "@/lib/products";
+import { fetchPopularProducts } from "@/lib/shopData";
 import Eyebrow from "../ui/Eyebrow";
 import LinkButton from "./LinkButton";
 import ProductGrid from "../common/ProductGrid";
 
-export default function PopularPicks() {
-  const featured = getPopularProducts();
+/**
+ * Server-rendered, DB-backed. Must be wrapped in <Suspense> by the page:
+ * the Supabase fetch inside is a dynamic (cookies-backed) operation that
+ * prevents static prerendering when done at the top level.
+ */
+export default async function PopularPicks() {
+  const popular = await fetchPopularProducts(4);
+  if (popular.length === 0) return null;
 
   return (
     <section className="relative overflow-hidden bg-forest-deep section-y">
@@ -33,7 +39,7 @@ export default function PopularPicks() {
         </div>
 
         <div className="mt-10">
-          <ProductGrid products={featured} />
+          <ProductGrid products={popular} />
         </div>
       </div>
     </section>
