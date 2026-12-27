@@ -1,90 +1,111 @@
 "use client";
 
-import { useState } from "react";
-import { Search, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import OrderDetail from "../../_components/dashboard/OrderDetails";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { formatMoney } from "@/lib/cart";
 
-// TODO: replace with real data from your DB
-type Status = "preparing" | "awaiting" | "ready" | "completed" | "cancelled";
+// ---------------------------------------------------------------------------
+// Row shape — matches public.orders + embedded order_items (RLS scopes rows to
+// the signed-in user via orders_select_own / order_items_select_own).
+// ---------------------------------------------------------------------------
 
-const statusStyle: Record<Status, { label: string; cls: string }> = {
+interface OrderRow {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  created_at: string;
+  total: number;
+  status: string;
+  order_items: { quantity: number }[];
+}
+
+type KnownStatus =
+  | "preparing"
+  | "awaiting_response"
+  | "available"
+  | "ready_for_pickup"
+  | "completed"
+  | "cancelled"
+  | "pending"
+  | "confirmed";
+
+const statusStyle: Record<KnownStatus, { label: string; cls: string }> = {
   preparing: { label: "Preparing", cls: "bg-mustard/20 text-cocoa" },
-  awaiting: { label: "Awaiting Response", cls: "bg-maroon/10 text-maroon" },
-  ready: { label: "Ready for Pickup", cls: "bg-mist text-forest-deep" },
-  completed: { label: "Completed", cls: "bg-line/60 text-forest-deep" },
-  cancelled: { label: "Cancelled", cls: "bg-line/60 text-muted" },
+  awaiting_response: { label: "Awaiting Response", cls: "bg-maroon/10 text-maroon" },
+  available: { label: "Available", cls: "bg-cream text-forest-soft" },
+  ready_for_pickup: { label: "Ready for Pickup", cls: "bg-mist text-forest-deep" },
+  completed: { label: "Completed", cls: "bg-forest text-white" },
+  cancelled: { label: "Cancelled", cls: "bg-line text-maroon" },
+  pending: { label: "Pending", cls: "bg-line text-muted" },
+  confirmed: { label: "Confirmed", cls: "bg-forest-soft/15 text-forest-deep" },
 };
 
-const orders: {
-  ref: string;
-  date: string;
-  items: number;
-  status: Status;
-  pickup: string;
-}[] = [
-  {
-    ref: "#VDB-2026-00142",
-    date: "Dec 5, 2026",
-    items: 7,
-    status: "preparing",
-    pickup: "Pending",
-  },
-  {
-    ref: "#VDB-2026-00138",
-    date: "Dec 3, 2026",
-    items: 4,
-    status: "awaiting",
-    pickup: "Pending",
-  },
-  {
-    ref: "#VDB-2026-00124",
-    date: "Nov 28, 2026",
-    items: 5,
-    status: "ready",
-    pickup: "Ready",
-  },
-  {
-    ref: "#VDB-2026-00112",
-    date: "Nov 20, 2026",
-    items: 3,
-    status: "completed",
-    pickup: "Picked Up",
-  },
-  {
-    ref: "#VDB-2026-00098",
-    date: "Nov 12, 2026",
-    items: 6,
-    status: "completed",
-    pickup: "Picked Up",
-  },
-  {
-    ref: "#VDB-2026-00087",
-    date: "Nov 2, 2026",
-    items: 2,
-    status: "cancelled",
-    pickup: "—",
-  },
-];
+function StatusBadge({ status }: { status: string }) {
+  // Values outside the known set still render a readable badge.
+  const s = statusStyle[status as KnownStatus] ?? {
+    label: status,
+    cls: "bg-line text-muted",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-pill px-2.5 py-1 text-[11px] font-medium ${s.cls}`}
+    >
+      <span className="size-1 rounded-full bg-current" />
+      {s.label}
+    </span>
+  );
+}
 
-const pickupCls: Record<string, string> = {
-  Pending: "text-muted",
-  Ready: "font-semibold text-forest-deep",
-  "Picked Up": "text-forest-soft",
-  "—": "text-muted",
-};
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
-const selectCls = "form-input appearance-none pr-9";
+function itemCount(row: OrderRow) {
+  return row.order_items.reduce((n, i) => n + i.quantity, 0);
+}
+
+function totalCents(row: OrderRow) {
+  return Math.round(Number(row.total) * 100);
+}
+
+// ---------------------------------------------------------------------------
 
 export default function OrdersPage() {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | Status>("all");
-  const [selected, setSelected] = useState(orders[1].ref);
+  const [rows, setRows] = useState<OrderRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  // Bumped by the Retry button to re-run the fetch effect.
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const rows = orders.filter(
-    (o) =>
-      o.ref.toLowerCase().includes(query.toLowerCase()) &&
-      (status === "all" || o.status === status),
-  );
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+    supabase
+      .from("orders")
+      .select(
+        "id, order_number, customer_name, created_at, total, status, order_items:order_items(quantity)",
+      )
+      .order("created_at", { ascending: false })
+      .then(({ data, error: queryError }) => {
+        if (cancelled) return;
+        if (queryError) {
+          setRows(null);
+          setError(queryError.message);
+        } else {
+          setRows(data ?? []);
+          setError(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshKey]);
+
+  const retry = () => setRefreshKey((k) => k + 1);
+
+  const loading = rows === null && error === null;
 
   return (
     <div className="space-y-8">
@@ -99,128 +120,86 @@ export default function OrdersPage() {
 
       {/* Orders table */}
       <section className="overflow-hidden rounded-card border border-line bg-white shadow-card">
-        {/* Filters */}
-        <div className="flex flex-col gap-3 p-5 sm:flex-row">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by order reference…"
-              className="form-input pl-10"
-            />
-          </div>
-          <div className="relative sm:w-44">
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as "all" | Status)}
-              className={selectCls}
-            >
-              <option value="all">All statuses</option>
-              {Object.entries(statusStyle).map(([key, { label }]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          </div>
-          <div className="relative sm:w-36">
-            {/* TODO: wire date filter */}
-            <select className={selectCls}>
-              <option>All dates</option>
-              <option>Last 30 days</option>
-              <option>Last 6 months</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          </div>
-        </div>
-
-        {/* Table */}
         <div className="overflow-x-auto">
           <table className="w-full min-w-180 text-left text-sm">
             <thead className="bg-paper text-[11px] uppercase tracking-wider text-muted">
               <tr>
-                {["Order Reference", "Date", "Items", "Status", "Pickup"].map(
+                {["Order ID", "Customer", "Order Date", "Items", "Total", "Status"].map(
                   (h) => (
                     <th key={h} className="px-5 py-4 font-medium">
                       {h}
                     </th>
                   ),
                 )}
-                <th className="px-5 py-4 text-right font-medium">Action</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((o) => (
-                <tr
-                  key={o.ref}
-                  className={`border-t border-line/60 ${selected === o.ref ? "bg-cream/30" : ""}`}
-                >
-                  <td className="px-5 py-4 font-semibold text-forest-deep">
-                    {o.ref}
-                  </td>
-                  <td className="px-5 py-4">{o.date}</td>
-                  <td className="px-5 py-4">{o.items} items</td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] font-medium ${statusStyle[o.status].cls}`}
-                    >
-                      <span className="size-1 rounded-full bg-current" />
-                      {statusStyle[o.status].label}
-                    </span>
-                  </td>
-                  <td className={`px-5 py-4 text-sm ${pickupCls[o.pickup]}`}>
-                    {o.pickup}
-                  </td>
-                  <td className="px-5 py-4 text-right">
+              {loading &&
+                [0, 1, 2].map((i) => (
+                  <tr key={i} className="border-t border-line/60">
+                    <td colSpan={6} className="px-5 py-5">
+                      <div className="h-4 w-full animate-pulse rounded-control bg-line/70" />
+                    </td>
+                  </tr>
+                ))}
+
+              {!loading && error && (
+                <tr className="border-t border-line/60">
+                  <td colSpan={6} className="px-5 py-10 text-center">
+                    <p className="text-sm text-muted">
+                      Couldn&apos;t load your orders.
+                    </p>
+                    <p className="mt-1 text-xs text-maroon">{error}</p>
                     <button
-                      onClick={() => setSelected(o.ref)}
-                      className="rounded-control border border-line bg-white px-4 py-2 text-xs font-medium text-ink transition hover:bg-cream/50"
+                      onClick={retry}
+                      className="mt-4 rounded-control border border-line bg-white px-4 py-2 text-xs font-medium text-ink transition hover:bg-cream/50"
                     >
-                      View Details
+                      Try again
                     </button>
                   </td>
                 </tr>
-              ))}
-              {rows.length === 0 && (
+              )}
+
+              {!loading && !error && rows?.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-muted">
-                    No orders found.
+                    No orders yet — your orders will appear here after checkout.
                   </td>
                 </tr>
               )}
+
+              {!loading &&
+                !error &&
+                rows?.map((o) => (
+                  <tr key={o.id} className="border-t border-line/60">
+                    <td className="px-5 py-4">
+                      <Link
+                        href={`/orders/${o.order_number}`}
+                        className="font-semibold text-forest-deep underline-offset-4 hover:underline"
+                      >
+                        {o.order_number}
+                      </Link>
+                    </td>
+                    <td className="px-5 py-4">{o.customer_name || "—"}</td>
+                    <td className="px-5 py-4">{dateFmt.format(new Date(o.created_at))}</td>
+                    <td className="px-5 py-4">
+                      {(() => {
+                        const n = itemCount(o);
+                        return `${n} ${n === 1 ? "item" : "items"}`;
+                      })()}
+                    </td>
+                    <td className="px-5 py-4 font-semibold text-forest-deep">
+                      {formatMoney(totalCents(o))}
+                    </td>
+                    <td className="px-5 py-4">
+                      <StatusBadge status={o.status} />
+                    </td>
+                  </tr>
+                ))}
             </tbody>
           </table>
         </div>
-
-        {/* Pagination (TODO: wire up) */}
-        <div className="flex items-center justify-between border-t border-line px-5 py-4 text-xs text-muted">
-          <span>Showing 1–{rows.length} of 12 orders</span>
-          <div className="flex items-center gap-1">
-            <button
-              aria-label="Previous page"
-              className="grid size-8 place-items-center rounded-control hover:bg-cream/60"
-            >
-              <ChevronLeft className="size-4" />
-            </button>
-            <button className="grid size-8 place-items-center rounded-control bg-forest font-medium text-white">
-              1
-            </button>
-            <button className="grid size-8 place-items-center rounded-control hover:bg-cream/60">
-              2
-            </button>
-            <button
-              aria-label="Next page"
-              className="grid size-8 place-items-center rounded-control hover:bg-cream/60"
-            >
-              <ChevronRight className="size-4" />
-            </button>
-          </div>
-        </div>
       </section>
-
-      <OrderDetail orderRef={selected} />
     </div>
   );
 }
