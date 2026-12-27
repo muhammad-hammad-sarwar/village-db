@@ -1,0 +1,389 @@
+diff --git a/app/(main)/shop/[category]/[product]/ProductContent.tsx b/app/(main)/shop/[category]/[product]/ProductContent.tsx
+index eb8781e..8033297 100644
+--- a/app/(main)/shop/[category]/[product]/ProductContent.tsx
++++ b/app/(main)/shop/[category]/[product]/ProductContent.tsx
+@@ -1,5 +1,4 @@
+ import type { Product } from "@/types/product";
+-import { getRelatedProducts } from "@/lib/products";
+ import { Suspense } from "react";
+ import ProductGallery from "@/app/_components/product/ProductGallery";
+ import ProductTabs from "@/app/_components/product/ProductTabs";
+@@ -9,6 +8,7 @@ import ProductInfo from "./ProductInfo";
+ 
+ interface ProductContentProps {
+   product: Product;
++  related: Product[];
+ }
+ 
+ function RelatedProductsSkeleton() {
+@@ -44,8 +44,7 @@ function RelatedProductsSkeleton() {
+   );
+ }
+ 
+-export default function ProductContent({ product }: ProductContentProps) {
+-  const related = getRelatedProducts(product, 4);
++export default function ProductContent({ product, related }: ProductContentProps) {
+   const categoryHref = `/shop?category=${encodeURIComponent(product.category)}`;
+ 
+   const crumbs = [
+@@ -61,7 +60,7 @@ export default function ProductContent({ product }: ProductContentProps) {
+         <Breadcrumbs items={crumbs} />
+ 
+         <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
+-          <ProductGallery images={product.images} />
++          <ProductGallery images={product.images} art={product.art} />
+ 
+           <ProductInfo product={product} />
+         </div>
+diff --git a/app/(main)/shop/[category]/[product]/page.tsx b/app/(main)/shop/[category]/[product]/page.tsx
+index 1b2f0b7..dbd3d53 100644
+--- a/app/(main)/shop/[category]/[product]/page.tsx
++++ b/app/(main)/shop/[category]/[product]/page.tsx
+@@ -1,6 +1,8 @@
+ import type { Metadata } from "next";
+ import { notFound } from "next/navigation";
+-import { products, getProductByCategoryAndSlug, getProductSeo } from "@/lib/products";
++import { Suspense } from "react";
++import { getProductSeo } from "@/lib/products";
++import { fetchProductById, fetchSimilarProducts } from "@/lib/shopData";
+ import ProductContent from "./ProductContent";
+ import ProductStructuredData from "./ProductStructuredData";
+ 
+@@ -10,16 +12,15 @@ interface PageProps {
+   params: Promise<{ category: string; product: string }>;
+ }
+ 
+-export async function generateStaticParams() {
+-  return products.map((p) => ({
+-    category: p.category.replace(/&/g, "").trim().replace(/\s+/g, "-").toLowerCase(),
+-    product: p.name.trim().replace(/\s+/g, "-").toLowerCase(),
+-  }));
++// Cache Components needs one sample route at build time; every other product
++// renders on demand from the database.
++export function generateStaticParams() {
++  return [{ category: "chocolates", product: "kit-kat-bar-1-5-oz" }];
+ }
+ 
+ export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+   const { category, product } = await params;
+-  const foundProduct = getProductByCategoryAndSlug(category, product);
++  const foundProduct = await fetchProductById(product);
+ 
+   if (!foundProduct) {
+     return {
+@@ -54,14 +55,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
+   };
+ }
+ 
+-export default async function ProductPage({ params }: PageProps) {
++export default function ProductPage({ params }: PageProps) {
++  return (
++    <Suspense
++      fallback={<div className="container-page py-10 text-muted">Loading product…</div>}
++    >
++      <ProductSection params={params} />
++    </Suspense>
++  );
++}
++
++async function ProductSection({ params }: PageProps) {
+   const { category, product } = await params;
+-  const foundProduct = getProductByCategoryAndSlug(category, product);
++  const foundProduct = await fetchProductById(product);
+ 
+   if (!foundProduct) {
+     notFound();
+   }
+ 
++  const related = await fetchSimilarProducts(foundProduct);
++
+   return (
+     <>
+       <ProductStructuredData
+@@ -69,7 +82,7 @@ export default async function ProductPage({ params }: PageProps) {
+         categorySlug={category}
+         productSlug={product}
+       />
+-      <ProductContent product={foundProduct} />
++      <ProductContent product={foundProduct} related={related} />
+     </>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/app/(main)/shop/[category]/page.tsx b/app/(main)/shop/[category]/page.tsx
+index 765674a..95bac4c 100644
+--- a/app/(main)/shop/[category]/page.tsx
++++ b/app/(main)/shop/[category]/page.tsx
+@@ -123,7 +123,7 @@ async function CategorySection({
+   // The URL key is not necessarily the stored category value.
+   const dbCategory = DEPARTMENT_CATEGORY[category];
+ 
+-  const [catalogue, facet] = await Promise.all([
++  const [catalogue, facet, brandFacet] = await Promise.all([
+     fetchProductPage({
+       category: dbCategory,
+       filters,
+@@ -135,8 +135,15 @@ async function CategorySection({
+       category: dbCategory,
+       facetKey: content.catalog.tabKey,
+     }),
++    fetchFacetCounts({ category: dbCategory, facetKey: "brand" }),
+   ]);
+ 
++  // Brand checkboxes list the brands actually stocked in this category.
++  const brandOptions = Object.keys(brandFacet.counts).sort();
++  const groups = content.catalog.groups.map((g) =>
++    g.key === "brand" ? { ...g, options: brandOptions } : g,
++  );
++
+   // Out-of-range page: redirect to the canonical URL so the displayed
+   // slice, pagination controls and browser URL always agree.
+   if (catalogue.safePage !== requestedPage) {
+@@ -167,6 +174,7 @@ async function CategorySection({
+       <ProductCatalog
+         key={category}
+         {...content.catalog}
++        groups={groups}
+         products={catalogue.products}
+         totalCount={catalogue.totalCount}
+         allCount={facet.total}
+diff --git a/app/(main)/shop/page.tsx b/app/(main)/shop/page.tsx
+index f28532f..aa62204 100644
+--- a/app/(main)/shop/page.tsx
++++ b/app/(main)/shop/page.tsx
+@@ -77,9 +77,10 @@ async function ShopCatalogSection({
+   const sort = parseSortFromParams(params);
+   const requestedPage = parsePageFromParams(params);
+ 
+-  const [catalogue, facet] = await Promise.all([
++  const [catalogue, facet, brandFacet] = await Promise.all([
+     fetchProductPage({ filters, sort, page: requestedPage, pageSize: PAGE_SIZE }),
+     fetchFacetCounts({ facetKey: "category" }),
++    fetchFacetCounts({ facetKey: "brand" }),
+   ]);
+ 
+   // Out-of-range page: redirect to the canonical URL (all other params
+@@ -96,6 +97,7 @@ async function ShopCatalogSection({
+       allCount={facet.total}
+       safePage={catalogue.safePage}
+       optionCounts={{ category: facet.counts }}
++      brandOptions={Object.keys(brandFacet.counts).sort()}
+     />
+   );
+ }
+diff --git a/app/_components/common/ProductCard.tsx b/app/_components/common/ProductCard.tsx
+index 4582f95..0a1d725 100644
+--- a/app/_components/common/ProductCard.tsx
++++ b/app/_components/common/ProductCard.tsx
+@@ -18,10 +18,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
+     ?.replace(/&/g, "")
+     .trim()
+     .replace(/\s+/g, "-")
+-    .toLowerCase()}/${product.name
+-    ?.trim()
+-    .replace(/\s+/g, "-")
+-    .toLowerCase()}`;
++    .toLowerCase()}/${product.id}`;
+ 
+   return (
+     <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
+diff --git a/app/_components/product/ProductGallery.tsx b/app/_components/product/ProductGallery.tsx
+index 9f0e489..50743e0 100644
+--- a/app/_components/product/ProductGallery.tsx
++++ b/app/_components/product/ProductGallery.tsx
+@@ -1,11 +1,25 @@
+ import Image from "next/image";
+-import type { ProductImage } from "@/types/product";
++import type { ProductArt, ProductImage } from "@/types/product";
++import ProductArtwork from "../common/ProductArtwork";
+ import { Icon } from "./Icon";
+ 
+ /** Static for now: first image is the hero, thumbnails are display only. */
+-export default function ProductGallery({ images }: { images: ProductImage[] }) {
++export default function ProductGallery({
++  images,
++  art,
++}: {
++  images: ProductImage[];
++  art: ProductArt;
++}) {
+   const [hero, ...rest] = images;
+-  if (!hero) return null;
++  // No photos yet: show the same illustration the product card uses.
++  if (!hero) {
++    return (
++      <div className="grid aspect-square place-items-center rounded-panel bg-linear-to-br from-paper to-cream">
++        <ProductArtwork name={art} className="w-1/2" />
++      </div>
++    );
++  }
+ 
+   return (
+     <div>
+diff --git a/app/_components/shop/ShopCatalog.tsx b/app/_components/shop/ShopCatalog.tsx
+index 35fb7ac..92463ae 100644
+--- a/app/_components/shop/ShopCatalog.tsx
++++ b/app/_components/shop/ShopCatalog.tsx
+@@ -1,14 +1,16 @@
+-import { brands, categories, productTypes } from "@/lib/products";
++import { categories, productTypes } from "@/lib/products";
+ import type { FacetKey, FilterGroup, Product } from "@/types/product";
+ import ProductCatalog from "./ProductCatalog";
+ 
+ const groups: FilterGroup[] = [
+   { key: "category", title: "Category", options: categories, showCount: true },
+-  { key: "brand", title: "Brand", options: brands },
++  { key: "brand", title: "Brand", options: [] },
+   { key: "type", title: "Product Type", options: productTypes },
+ ];
+ 
+ interface ShopCatalogProps {
++  /** Brands present in the database. */
++  brandOptions: string[];
+   /** Current page slice, filtered/sorted/paginated in PostgreSQL. */
+   products: Product[];
+   /** Total matching products after the current filters (all pages). */
+@@ -27,6 +29,7 @@ export default function ShopCatalog({
+   allCount,
+   safePage,
+   optionCounts,
++  brandOptions,
+ }: ShopCatalogProps) {
+   return (
+     <ProductCatalog
+@@ -35,7 +38,9 @@ export default function ShopCatalog({
+       allCount={allCount}
+       safePage={safePage}
+       optionCounts={optionCounts}
+-      groups={groups}
++      groups={groups.map((g) =>
++        g.key === "brand" ? { ...g, options: brandOptions } : g,
++      )}
+       tabKey="category"
+       allTabLabel="All Products"
+       allHeading="All Products"
+diff --git a/lib/categoryPages.ts b/lib/categoryPages.ts
+index f35119d..4883207 100644
+--- a/lib/categoryPages.ts
++++ b/lib/categoryPages.ts
+@@ -322,4 +322,64 @@ export const categoryPages: Record<string, CategoryPageContent> = {
+       ],
+     },
+   },
++  chocolates: {
++    title: "Chocolates",
++    intro: "Bars, cups and candies for every chocolate craving.",
++    note: "Explore our selection of everyday favorites.",
++    bulkEyebrow: "Need a larger quantity?",
++    bulkDescription:
++      "Submit a bulk order request and let our team help arrange it.",
++    catalog: {
++      tabKey: "subcategory",
++      allTabLabel: "All Chocolates",
++      allHeading: "All Chocolates",
++      description: "Bars, cups and candies for every chocolate craving.",
++      pageSize: 8,
++      filterTitle: "Filter By",
++      clearLabel: "Clear Filters",
++      priceTitle: "Price",
++      sortPrefix: "",
++      groups: [{ key: "brand", title: "Brand", options: [] }],
++    },
++  },
++  drinks: {
++    title: "Drinks",
++    intro: "Water, soda, tea and chilled coffee, ready to grab.",
++    note: "Explore our selection of everyday favorites.",
++    bulkEyebrow: "Need a larger quantity?",
++    bulkDescription:
++      "Submit a bulk order request and let our team help arrange it.",
++    catalog: {
++      tabKey: "subcategory",
++      allTabLabel: "All Drinks",
++      allHeading: "All Drinks",
++      description: "Water, soda, tea and chilled coffee, ready to grab.",
++      pageSize: 8,
++      filterTitle: "Filter By",
++      clearLabel: "Clear Filters",
++      priceTitle: "Price",
++      sortPrefix: "",
++      groups: [{ key: "brand", title: "Brand", options: [] }],
++    },
++  },
++  "fresh-food": {
++    title: "Fresh Food",
++    intro: "Hot coffee, breakfast sandwiches and fresh bakery favorites.",
++    note: "Explore our selection of everyday favorites.",
++    bulkEyebrow: "Need a larger quantity?",
++    bulkDescription:
++      "Submit a bulk order request and let our team help arrange it.",
++    catalog: {
++      tabKey: "subcategory",
++      allTabLabel: "All Fresh Food",
++      allHeading: "All Fresh Food",
++      description: "Hot coffee, breakfast sandwiches and fresh bakery favorites.",
++      pageSize: 8,
++      filterTitle: "Filter By",
++      clearLabel: "Clear Filters",
++      priceTitle: "Price",
++      sortPrefix: "",
++      groups: [{ key: "brand", title: "Brand", options: [] }],
++    },
++  },
+ };
+diff --git a/lib/shopData.ts b/lib/shopData.ts
+index 6cdf920..08891f9 100644
+--- a/lib/shopData.ts
++++ b/lib/shopData.ts
+@@ -31,6 +31,9 @@ export const DEPARTMENT_CATEGORY: Record<string, string> = {
+   "personal-care": "Personal Care",
+   "baby-essentials": "Baby Essentials",
+   "fresh-deli": "Fresh Deli",
++  chocolates: "Chocolates",
++  drinks: "Drinks",
++  "fresh-food": "Fresh Food",
+ };
+ 
+ /** URL facet key → Postgres column on public.products. */
+@@ -313,3 +316,28 @@ export async function fetchRelatedProducts(limit = 4): Promise<Product[]> {
+ export async function fetchPopularProducts(limit = 4): Promise<Product[]> {
+   return fetchRelatedProducts(limit);
+ }
++
++/** One active product by id (ids are the URL slugs). */
++export async function fetchProductById(id: string): Promise<Product | undefined> {
++  const supabase = await createClient();
++  const { data, error } = await supabase
++    .from("products")
++    .select("*")
++    .eq("id", id)
++    .eq("is_active", true)
++    .maybeSingle();
++  if (error) throw error;
++  return data ? toProduct(data as ProductRow) : undefined;
++}
++
++/** Other active products in the same category. */
++export async function fetchSimilarProducts(product: Product, limit = 4): Promise<Product[]> {
++  const { products } = await fetchProductPage({
++    category: product.category,
++    filters: emptyFilters,
++    sort: "featured",
++    page: 1,
++    pageSize: limit + 1,
++  });
++  return products.filter((p) => p.id !== product.id).slice(0, limit);
++}
+diff --git a/supabase/migrations/20261226000005_fix_product_sizes.sql b/supabase/migrations/20261226000005_fix_product_sizes.sql
+new file mode 100644
+index 0000000..639489c
+--- /dev/null
++++ b/supabase/migrations/20261226000005_fix_product_sizes.sql
+@@ -0,0 +1,6 @@
++-- Run after the product seed. The sizes "20 oz" were exported as "2E+1 oz".
++update public.products
++set id = replace(id, '-2e-1-oz', '-20-oz'),
++    description = replace(description, '2E+1 oz', '20 oz'),
++    details = replace(details::text, '2E+1 oz', '20 oz')::jsonb
++where id like '%-2e-1-oz';

@@ -1,11 +1,25 @@
 import Image from "next/image";
-import type { ProductImage } from "@/types/product";
+import type { ProductArt, ProductImage } from "@/types/product";
+import ProductArtwork from "../common/ProductArtwork";
 import { Icon } from "./Icon";
 
 /** Static for now: first image is the hero, thumbnails are display only. */
-export default function ProductGallery({ images }: { images: ProductImage[] }) {
+export default function ProductGallery({
+  images,
+  art,
+}: {
+  images: ProductImage[];
+  art: ProductArt;
+}) {
   const [hero, ...rest] = images;
-  if (!hero) return null;
+  // No photos yet: show the same illustration the product card uses.
+  if (!hero) {
+    return (
+      <div className="grid aspect-square place-items-center rounded-panel bg-linear-to-br from-paper to-cream">
+        <ProductArtwork name={art} className="w-1/2" />
+      </div>
+    );
+  }
 
   return (
     <div>

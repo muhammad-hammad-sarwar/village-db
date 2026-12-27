@@ -77,9 +77,10 @@ async function ShopCatalogSection({
   const sort = parseSortFromParams(params);
   const requestedPage = parsePageFromParams(params);
 
-  const [catalogue, facet] = await Promise.all([
+  const [catalogue, facet, brandFacet] = await Promise.all([
     fetchProductPage({ filters, sort, page: requestedPage, pageSize: PAGE_SIZE }),
     fetchFacetCounts({ facetKey: "category" }),
+    fetchFacetCounts({ facetKey: "brand" }),
   ]);
 
   // Out-of-range page: redirect to the canonical URL (all other params
@@ -96,6 +97,7 @@ async function ShopCatalogSection({
       allCount={facet.total}
       safePage={catalogue.safePage}
       optionCounts={{ category: facet.counts }}
+      brandOptions={Object.keys(brandFacet.counts).sort()}
     />
   );
 }

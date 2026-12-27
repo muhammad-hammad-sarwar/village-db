@@ -1,14 +1,16 @@
-import { brands, categories, productTypes } from "@/lib/products";
+import { categories, productTypes } from "@/lib/products";
 import type { FacetKey, FilterGroup, Product } from "@/types/product";
 import ProductCatalog from "./ProductCatalog";
 
 const groups: FilterGroup[] = [
   { key: "category", title: "Category", options: categories, showCount: true },
-  { key: "brand", title: "Brand", options: brands },
+  { key: "brand", title: "Brand", options: [] },
   { key: "type", title: "Product Type", options: productTypes },
 ];
 
 interface ShopCatalogProps {
+  /** Brands present in the database. */
+  brandOptions: string[];
   /** Current page slice, filtered/sorted/paginated in PostgreSQL. */
   products: Product[];
   /** Total matching products after the current filters (all pages). */
@@ -27,6 +29,7 @@ export default function ShopCatalog({
   allCount,
   safePage,
   optionCounts,
+  brandOptions,
 }: ShopCatalogProps) {
   return (
     <ProductCatalog
@@ -35,7 +38,9 @@ export default function ShopCatalog({
       allCount={allCount}
       safePage={safePage}
       optionCounts={optionCounts}
-      groups={groups}
+      groups={groups.map((g) =>
+        g.key === "brand" ? { ...g, options: brandOptions } : g,
+      )}
       tabKey="category"
       allTabLabel="All Products"
       allHeading="All Products"
