@@ -1,5 +1,8 @@
+"use client";
+
 import type { Product } from "@/types/product";
 import ProductArtwork from "./ProductArtwork";
+import WishlistHeart from "@/app/_components/wishlist/WishlistHeart";
 import Link from "next/link";
 
 interface ProductCardProps {
@@ -30,6 +33,11 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
           <span className="absolute top-3 left-3 rounded-pill border border-line bg-paper/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-forest-deep uppercase">
             {product.badge}
           </span>
+          <WishlistHeart
+            productId={product.id}
+            productName={product.name}
+            className="absolute top-3 right-3"
+          />
           <ProductArtwork name={product.art} className="w-[57%]" />
         </div>
 

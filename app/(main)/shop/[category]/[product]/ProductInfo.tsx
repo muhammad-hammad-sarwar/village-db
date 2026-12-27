@@ -7,6 +7,7 @@ import { getPackLabel } from "@/lib/products";
 import { addToCart, incrementQuantity, decrementQuantity } from "@/features/cart/cartSlice";
 import { selectCartItemQuantity } from "@/features/cart/cartSelectors";
 import { Icon } from "@/app/_components/product/Icon";
+import WishlistHeart from "@/app/_components/wishlist/WishlistHeart";
 
 interface ProductInfoProps {
   product: Product;
@@ -115,6 +116,11 @@ export default function ProductInfo({ product }: ProductInfoProps) {
           <Icon name="cart" className="h-[18px] w-[18px]" />
           {quantityInCart > 0 ? "Update Cart" : "Add to Cart"}
         </button>
+        <WishlistHeart
+          productId={product.id}
+          productName={product.name}
+          variant="pill"
+        />
       </div>
 
       <p className="mt-3 text-xs italic text-muted">

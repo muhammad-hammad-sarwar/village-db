@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import RequestsManager from "@/app/_components/admin/RequestsManager";
-import { adminRequests } from "@/lib/adminRequests";
 
 export const metadata: Metadata = { title: "Customer Requests" };
 
@@ -27,7 +26,8 @@ export default function AdminRequestsPage() {
           </p>
         </div>
 
-        <RequestsManager initial={adminRequests} />
+        {/* DB-backed: RequestsManager queries Supabase (RLS scopes to staff role) */}
+        <RequestsManager />
       </main>
     </>
   );
