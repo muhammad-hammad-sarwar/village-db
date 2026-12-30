@@ -21,7 +21,7 @@ export default function OrderDetailView({
   params: Promise<{ orderNumber: string }>;
 }) {
   const { orderNumber } = use(params);
-  const supabase = useMemo(createClient, []);
+  const supabase = useMemo(() => createClient(), []);
 
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -31,10 +31,18 @@ export default function OrderDetailView({
   const [busy, setBusy] = useState(false);
   const [rpcError, setRpcError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
+  // Clear stale not-found / error state when navigating to a different order
+  // number. Done during render (React's "store information from previous
+  // renders" pattern) so the fetch effect below stays side-effect-only.
+  const [prevOrderNumber, setPrevOrderNumber] = useState(orderNumber);
+  if (prevOrderNumber !== orderNumber) {
+    setPrevOrderNumber(orderNumber);
     setNotFound(false);
     setLoadError(null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
 
     (async () => {
       const { data: row, error: orderError } = await supabase

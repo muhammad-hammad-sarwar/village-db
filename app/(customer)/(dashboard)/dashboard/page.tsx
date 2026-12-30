@@ -108,7 +108,7 @@ export default function DashboardPage() {
             Welcome back, <span className="text-maroon">{userName}!</span>
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Here's what's happening with your Village DB account.
+            Here&apos;s what&apos;s happening with your Village DB account.
           </p>
         </div>
         <Link

@@ -119,9 +119,9 @@ export default function ProductInfo({ product }: ProductInfoProps) {
             Store Pickup Only
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-muted">
-            Collect your order at the store when our team confirms it's
-            ready. Payment is made in store at pickup — we don't offer home
-            delivery.
+            Collect your order at the store when our team confirms
+            it&apos;s ready. Payment is made in store at pickup — we
+            don&apos;t offer home delivery.
           </p>
         </div>
       </div>

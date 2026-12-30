@@ -82,14 +82,6 @@ const stepIndex: Record<PickupOrderStatus, number> = {
   Cancelled: -1,
 };
 
-const placedFmt = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 function StatusBadge({ status }: { status: PickupOrderStatus }) {
   const s = statusStyle[status];
   return (

@@ -125,10 +125,14 @@ function HeaderView({ pathname }: { pathname: string | null }) {
     () => false,
   );
 
-  // Close the drawer whenever the route changes
-  useEffect(() => {
+  // Close the drawer whenever the route changes — done during render (React's
+  // "store information from previous renders" pattern) instead of in an
+  // effect, so navigation never causes an extra commit.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setMenuOpen(false);
-  }, [pathname]);
+  }
 
   // Lock body scroll + close on Escape while the drawer is open
   useEffect(() => {

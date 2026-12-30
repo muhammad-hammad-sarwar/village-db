@@ -94,7 +94,9 @@ export default function ProductEditForm({ product }: { product: AdminProduct }) 
 
   // Free preview URLs when leaving the page
   const imagesRef = useRef(images);
-  imagesRef.current = images;
+  useEffect(() => {
+    imagesRef.current = images;
+  }, [images]);
   useEffect(
     () => () => {
       imagesRef.current.forEach((img) => img.src && URL.revokeObjectURL(img.src));
@@ -148,7 +150,7 @@ export default function ProductEditForm({ product }: { product: AdminProduct }) 
     return next;
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const next = validate();
     setErrors((e) => ({ image: e.image, ...next }));

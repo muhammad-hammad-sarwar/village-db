@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { PostgrestFilterBuilder } from "@supabase/supabase-js";
 import type {
   Brand,
   Category,
@@ -230,11 +229,7 @@ export function canonicalPageHref(
  * the response type — and at runtime that would even *execute* the base
  * query without the caller's `.range()`. The object wrapper stops both.
  */
-async function buildQuery(
-  category: string | undefined,
-  filters: Filters,
-  sort: SortValue,
-): Promise<{ query: PostgrestFilterBuilder<any, any, any, any> }> {
+async function buildQuery(category: string | undefined, filters: Filters, sort: SortValue) {
   const supabase = await createClient();
   const order = SORT_ORDER[sort];
 

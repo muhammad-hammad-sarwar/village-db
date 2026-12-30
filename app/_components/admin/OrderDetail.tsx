@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Clock, Send, X } from "lucide-react";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
@@ -105,7 +105,7 @@ const placedFmt = new Intl.DateTimeFormat("en-US", {
 
 export default function OrderDetail({ order, replacements, staff }: Props) {
   const router = useRouter();
-  const supabase = useMemo(createClient, []);
+  const supabase = useMemo(() => createClient(), []);
 
   const [busy, setBusy] = useState(false);
   const [rpcError, setRpcError] = useState("");
@@ -120,19 +120,15 @@ export default function OrderDetail({ order, replacements, staff }: Props) {
     ),
   );
 
-  // When the order is refetched, prefill lines that carry a proposal the
-  // staff didn't pick here (new lines, re-proposals, customer replies).
-  useEffect(() => {
-    setPicks((prev) => {
-      const missing = order.lines.filter(
-        (l) => !(l.id in prev) && (l.replacement?.id ?? ""),
-      );
-      if (missing.length === 0) return prev;
-      const next = { ...prev };
-      for (const l of missing) next[l.id] = l.replacement!.id!;
-      return next;
-    });
-  }, [order]);
+  /**
+   * Effective pick for a line: the staff-chosen product if staff picked one
+   * in this session, otherwise the pending proposal that came with the
+   * (possibly refetched) order. Derived at render time, so new lines and
+   * re-proposals fall back to the proposal without a prefill effect.
+   */
+  function pickFor(line: OrderLine): string {
+    return picks[line.id] ?? line.replacement?.id ?? "";
+  }
 
   const status = order.status;
   const closed = status === "Completed" || status === "Cancelled";
@@ -218,7 +214,7 @@ export default function OrderDetail({ order, replacements, staff }: Props) {
 
   /** Picked lines, skipping any where the pick is the same proposal already pending. */
   const outgoing = unavailableLines.filter((l) => {
-    const pick = picks[l.id];
+    const pick = pickFor(l);
     if (!pick) return false;
     return !(
       l.replacement?.id === pick && l.replacement.response === "Pending"
@@ -234,7 +230,7 @@ export default function OrderDetail({ order, replacements, staff }: Props) {
       const { error } = await supabase.rpc("admin_propose_substitution", {
         p_order_number: order.ref,
         p_order_item: line.id,
-        p_replacement_product_id: picks[line.id],
+        p_replacement_product_id: pickFor(line),
       });
       if (error) {
         setBusy(false);
@@ -474,7 +470,7 @@ export default function OrderDetail({ order, replacements, staff }: Props) {
                   {unavailableLines.map((line) => {
                     const options = candidatesFor(line);
                     const rowQuery = (queries[line.id] ?? "").trim();
-                    const selectedId = picks[line.id] ?? "";
+                    const selectedId = pickFor(line);
                     // Keep a picked option visible even if this row's search
                     // filters it out — otherwise it looks like it was lost.
                     const pinned =
@@ -531,7 +527,7 @@ export default function OrderDetail({ order, replacements, staff }: Props) {
                           </span>
                           <select
                             aria-label={`Replacement for ${line.name}`}
-                            value={picks[line.id] ?? ""}
+                            value={pickFor(line)}
                             onChange={(e) =>
                               setPicks((p) => ({
                                 ...p,

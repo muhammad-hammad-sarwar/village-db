@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 
 export default function Toc({ titles }: { titles: string[] }) {
   const [active, setActive] = useState("s-1");
+  // Only the section count matters to the effect; the caller passes a fresh
+  // titles array every render, so depending on it would re-observe needlessly.
+  const count = titles.length;
 
   useEffect(() => {
-    const els = titles
-      .map((_, i) => document.getElementById(`s-${i + 1}`))
-      .filter((el): el is HTMLElement => !!el);
+    const els = Array.from({ length: count }, (_, i) =>
+      document.getElementById(`s-${i + 1}`),
+    ).filter((el): el is HTMLElement => !!el);
 
     // A section becomes active when it crosses a band near the top of the viewport
     const observer = new IntersectionObserver(
@@ -30,7 +33,7 @@ export default function Toc({ titles }: { titles: string[] }) {
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 4
       ) {
-        setActive(`s-${titles.length}`);
+        setActive(`s-${count}`);
       }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -39,7 +42,7 @@ export default function Toc({ titles }: { titles: string[] }) {
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
-  }, [titles.length]);
+  }, [count]);
 
   return (
     <ol className="sticky top-8 space-y-1 border-l border-line text-sm">

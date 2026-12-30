@@ -17,10 +17,12 @@ export default function Modal({ open, title, onClose, children }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = "modal-title";
 
-  // Keep the latest onClose without re-running the effect (which would
-  // steal focus back to the first field while the user types).
+  // Keep the latest onClose without re-running the dialog effect (which
+  // would steal focus back to the first field while the user types).
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Toc from "./toc";
 
 export const contact = {

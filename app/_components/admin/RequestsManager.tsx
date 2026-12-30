@@ -198,12 +198,11 @@ export default function RequestsManager() {
   }, [tab]);
 
   // Catalogue product search (active products only, per products RLS).
+  // Short queries simply don't search; whether results are shown is derived
+  // at render time, so no state write is needed for the short-query case.
   useEffect(() => {
     const clean = productQuery.trim();
-    if (clean.length < 2) {
-      setProductResults(null);
-      return;
-    }
+    if (clean.length < 2) return;
     const timer = setTimeout(() => {
       createClient()
         .from("products")
@@ -218,12 +217,27 @@ export default function RequestsManager() {
 
   const selected = rows?.find((r) => r.id === selectedId) ?? null;
 
-  // Keep the notes draft in sync when a different request is selected.
-  useEffect(() => {
+  // Keep the notes draft + catalogue picker in sync when a different request
+  // is selected (or the row's staff_notes change after a save). Done during
+  // render — React's "store information from previous renders" pattern — so
+  // the sync never runs as a post-commit effect.
+  const [prevSelection, setPrevSelection] = useState({
+    id: selectedId,
+    notes: selected?.staff_notes,
+  });
+  if (
+    prevSelection.id !== selectedId ||
+    prevSelection.notes !== selected?.staff_notes
+  ) {
+    setPrevSelection({ id: selectedId, notes: selected?.staff_notes });
     setNotesDraft(selected?.staff_notes ?? "");
     setProductQuery("");
     setProductResults(null);
-  }, [selectedId, selected?.staff_notes]);
+  }
+
+  // Results only mean anything once the query is long enough to search.
+  const productSearchResults =
+    productQuery.trim().length >= 2 ? productResults : null;
 
   /**
    * Persist one admin-controlled field, then refresh the selected row's data
@@ -607,14 +621,16 @@ export default function RequestsManager() {
                           className="w-full rounded-control border border-line bg-white py-2 pr-3 pl-9 text-xs text-ink outline-none transition placeholder:text-muted/60 focus:border-forest focus:ring-2 focus:ring-forest/10"
                         />
                       </div>
-                      {productResults !== null && productResults.length === 0 && (
+                      {productSearchResults !== null &&
+                        productSearchResults.length === 0 && (
                         <p className="mt-2 text-xs text-muted">
                           No catalogue products match.
                         </p>
                       )}
-                      {productResults !== null && productResults.length > 0 && (
+                      {productSearchResults !== null &&
+                        productSearchResults.length > 0 && (
                         <ul className="mt-2 divide-y divide-line rounded-control border border-line bg-white">
-                          {productResults.map((p) => (
+                          {productSearchResults.map((p) => (
                             <li key={p.id}>
                               <button
                                 type="button"
