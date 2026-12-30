@@ -199,7 +199,8 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                 alt="Village DB Food Mart"
                 width={201}
                 height={67}
-                className="h-10 w-auto sm:h-12 lg:h-[67px]"
+                className="h-10 w-auto sm:h-12 lg:h-16.75"
+                preload={true}
               />
             </Link>
           </div>
