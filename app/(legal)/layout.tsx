@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Logo from "../(customer)/_components/auth/Logo";
+import { getCurrentYear } from "../_components/core/Footer";
 
-export default function LegalLayout({
+// Footer reads new Date() (unstable at build time) — keep these small pages
+// request-rendered instead of a PPR shell.
+export const ppr = false;
+
+export default async function LegalLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -25,7 +30,7 @@ export default function LegalLayout({
 
       <footer className="border-t border-line bg-white py-6 text-xs text-muted">
         <div className="container-page flex flex-wrap items-center justify-between gap-3">
-          <p>© {new Date().getFullYear()} Village DB Food Mart</p>
+          <p>© {await getCurrentYear()} Village DB Food Mart</p>
           <nav className="flex gap-5">
             <Link href="/privacy-policy" className="hover:text-ink">
               Privacy Policy

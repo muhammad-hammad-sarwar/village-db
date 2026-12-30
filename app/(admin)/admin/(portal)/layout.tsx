@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// The portal is session-gated (staff role claim), so its pages read
+// cookies()/Supabase outside <Suspense> and must not build a PPR shell.
+export const ppr = false;
+
 export default function PortalLayout({
   children,
 }: {

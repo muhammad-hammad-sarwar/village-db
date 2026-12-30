@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 
-async function getCurrentYear() {
+export async function getCurrentYear() {
   "use cache";
   cacheLife("max");
   return new Date().getFullYear();
