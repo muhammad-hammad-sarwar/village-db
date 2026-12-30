@@ -5,7 +5,7 @@ import { categoryPages } from "@/lib/categoryPages";
 import { exploreCategories } from "@/lib/exploreCategories";
 import Breadcrumbs from "@/app/_components/ui/Breadcrumbs";
 import CategoryHero from "@/app/_components/shop/CategoryHero";
-import SnacksHeroArt from "@/app/_components/shop/SnacksHeroArt";
+import { categoryHeroArt } from "@/app/_components/shop/ShopCategoryHeroArt";
 import ProductCatalog from "@/app/_components/shop/ProductCatalog";
 import BulkOrderBanner from "@/app/_components/common/BulkOrderBanner";
 import ExploreCategories from "@/app/_components/common/ExploreCategories";
@@ -71,6 +71,7 @@ async function CategoryHeader({
   const { category } = await params;
   const content = categoryPages[category];
   if (!content) notFound();
+  const HeroArt = categoryHeroArt[category];
 
   return (
     <>
@@ -87,7 +88,7 @@ async function CategoryHeader({
           title={content.title}
           description={content.intro}
           note={content.note}
-          art={<SnacksHeroArt />}
+          art={<HeroArt />}
         />
       </div>
     </>
