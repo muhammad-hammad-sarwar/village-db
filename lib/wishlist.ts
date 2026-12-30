@@ -3,7 +3,9 @@ import type { WishlistItem } from "@/types/wishlist";
 
 /** All of the current user's saved product ids (RLS scopes rows to auth.uid()). */
 export async function fetchMyWishlistProductIds(): Promise<string[]> {
-  const { data, error } = await createClient().from("wishlists").select("product_id");
+  const { data, error } = await createClient()
+    .from("wishlists")
+    .select("product_id");
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => row.product_id);
 }
@@ -17,7 +19,14 @@ export async function fetchMyWishlistItems(): Promise<WishlistItem[]> {
     )
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return data ?? [];
+  // PostgREST returns embedded relations as arrays even for one-to-many
+  // joins, so unwrap the first element (or null when the product no longer
+  // passes RLS and the embed is empty).
+  return (data ?? []).map((row) => ({
+    product_id: row.product_id,
+    created_at: row.created_at,
+    products: row.products?.[0] ?? null,
+  }));
 }
 
 /**
@@ -38,12 +47,13 @@ export async function toggleWishlist(
     return "removed";
   }
 
-  const { error } = await createClient()
-    .from("wishlists")
-    .upsert({ product_id: productId }, {
+  const { error } = await createClient().from("wishlists").upsert(
+    { product_id: productId },
+    {
       onConflict: "user_id,product_id",
       ignoreDuplicates: true,
-    });
+    },
+  );
   if (error) throw new Error(error.message);
   return "added";
 }

@@ -210,7 +210,9 @@ function HeaderView({ pathname }: { pathname: string | null }) {
 
           {/* Account + cart */}
           <div className="flex items-center justify-end gap-1">
-            <AccountMenu />
+            <Suspense fallback={null}>
+              <AccountMenu />
+            </Suspense>
             <Link
               href="/cart"
               aria-label={

@@ -36,7 +36,8 @@ export default function SignUpForm() {
     const found: Errors = {};
     if (!isValidPhone(phone)) found.phone = "Enter a valid mobile number.";
     if (password.length < 8) found.password = "Use at least 8 characters.";
-    if (password !== data.get("confirm")) found.confirm = "Passwords don't match.";
+    if (password !== data.get("confirm"))
+      found.confirm = "Passwords don't match.";
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
@@ -58,9 +59,13 @@ export default function SignUpForm() {
       } else if (error.code === "weak_password") {
         setErrors({ password: "That password is too weak. Try a longer one." });
       } else if (error.status === 429) {
-        setErrors({ form: "Too many attempts. Please wait a minute and try again." });
+        setErrors({
+          form: "Too many attempts. Please wait a minute and try again.",
+        });
       } else {
-        setErrors({ form: "We couldn't create your account. Please try again." });
+        setErrors({
+          form: "We couldn't create your account. Please try again.",
+        });
       }
       return;
     }
@@ -165,7 +170,7 @@ export default function SignUpForm() {
             Terms of Service
           </Link>{" "}
           and{" "}
-          <Link href="/privacy" className="underline">
+          <Link href="/privacy-policy" className="underline">
             Privacy Policy
           </Link>
         </span>

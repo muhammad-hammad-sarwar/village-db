@@ -15,19 +15,22 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Shop",
     links: [
       { label: "Shop All", href: "/shop" },
-      { label: "Snacks & Candy", href: "/snacks-candy" },
-      { label: "Groceries", href: "/groceries" },
-      { label: "Personal Care", href: "/personal-care" },
-      { label: "Baby Essentials", href: "/baby-essentials" },
+      { label: "Snacks & Candy", href: "/shop/snacks-candy" },
+      { label: "Groceries", href: "/shop/groceries" },
+      { label: "Personal Care", href: "/shop/personal-care" },
+      { label: "Baby Essentials", href: "/shop/baby-essentials" },
     ],
   },
   {
     title: "Fresh Food",
     links: [
-      { label: "Deli Menu", href: "/fresh-deli" },
-      { label: "Fresh Meals", href: "/fresh-meals" },
-      { label: "Smoothies", href: "/smoothies" },
-      { label: "Milkshakes", href: "/milkshakes" },
+      { label: "Deli Menu", href: "/shop/fresh-deli" },
+      {
+        label: "Fresh Meals",
+        href: "/shop/fresh-deli?subcategory=Fresh+Meals",
+      },
+      { label: "Smoothies", href: "/shop/fresh-deli?subcategory=Smoothies" },
+      { label: "Milkshakes", href: "/shop/fresh-deli?subcategory=Milkshakes" },
     ],
   },
   {
