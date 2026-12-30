@@ -35,58 +35,6 @@ export async function generateMetadata({
   return { title: categoryPages[category]?.title };
 }
 
-function ProductCatalogSkeleton() {
-  return (
-    <div className="animate-pulse" aria-hidden="true">
-      <div className="h-8 w-3/12 bg-muted/30 rounded" />
-      <div className="mt-8 grid gap-x-12 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside>
-          <div className="h-12 w-full bg-muted/30 rounded-control" />
-          <div className="mt-4 space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="h-16 w-full bg-muted/30 rounded" />
-            ))}
-          </div>
-        </aside>
-        <section className="scroll-mt-6">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="h-7 w-40 bg-muted/30 rounded" />
-              <div className="mt-1 h-4 w-60 bg-muted/30 rounded" />
-            </div>
-            <div className="h-10 w-40 bg-muted/30 rounded" />
-          </div>
-          <ul className="grid gap-3 sm:gap-5 grid-cols-2 lg:grid-cols-4">
-            {[...Array(4)].map((_, i) => (
-              <li key={i}>
-                <div className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white">
-                  <div className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#f7f1e1] to-[#ede2c7]">
-                    <div className="w-[57%] h-[57%] bg-muted/30 rounded" />
-                  </div>
-                  <div className="flex flex-1 flex-col p-4.5 space-y-2">
-                    <div className="h-6 w-3/4 bg-muted/30 rounded" />
-                    <div className="h-4 w-full bg-muted/30 rounded" />
-                    <div className="h-3 w-1/2 bg-muted/30 rounded" />
-                    <div className="mt-auto flex items-center justify-between pt-5">
-                      <div className="h-7 w-1/3 bg-muted/30 rounded" />
-                      <div className="size-9 bg-muted/30 rounded-pill" />
-                    </div>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-5 flex items-center justify-center gap-2">
-            <div className="h-8 w-10 bg-muted/30 rounded" />
-            <div className="h-8 w-10 bg-muted/30 rounded" />
-            <div className="h-8 w-10 bg-muted/30 rounded" />
-          </div>
-        </section>
-      </div>
-    </div>
-  );
-}
-
 export default function CategoryPage({
   params,
   searchParams,
@@ -94,12 +42,55 @@ export default function CategoryPage({
   return (
     <div className="container-page pt-5 pb-20">
       {/* The Supabase client is cookies()-backed, so everything that reads
-          params/searchParams or fetches data lives inside this Suspense
+          params/searchParams or fetches data lives inside a Suspense
           boundary (PPR keeps the shell statically prerenderable). */}
-      <Suspense fallback={<ProductCatalogSkeleton />}>
+
+      {/* Breadcrumbs + hero depend only on the static category content,
+          so they stream in immediately (null fallback = no flash of
+          "Loading products…"). */}
+      <Suspense fallback={null}>
+        <CategoryHeader params={params} />
+      </Suspense>
+
+      <Suspense
+        fallback={
+          <div className="py-10 text-center text-muted">Loading products…</div>
+        }
+      >
         <CategorySection params={params} searchParams={searchParams} />
       </Suspense>
     </div>
+  );
+}
+
+async function CategoryHeader({
+  params,
+}: {
+  params: PageProps<"/shop/[category]">["params"];
+}) {
+  const { category } = await params;
+  const content = categoryPages[category];
+  if (!content) notFound();
+
+  return (
+    <>
+      <Breadcrumbs
+        items={[
+          { label: "Home", href: "/" },
+          { label: "Shop All", href: "/shop" },
+          { label: content.title },
+        ]}
+      />
+
+      <div className="mt-3 mb-9">
+        <CategoryHero
+          title={content.title}
+          description={content.intro}
+          note={content.note}
+          art={<SnacksHeroArt />}
+        />
+      </div>
+    </>
   );
 }
 
@@ -145,24 +136,6 @@ async function CategorySection({
 
   return (
     <>
-      <Breadcrumbs
-        items={[
-          { label: "Home", href: "/" },
-          { label: "Shop All", href: "/shop" },
-          { label: content.title },
-        ]}
-      />
-
-      <div className="mt-3 mb-9">
-        {/* Only one hero illustration exists so far */}
-        <CategoryHero
-          title={content.title}
-          description={content.intro}
-          note={content.note}
-          art={<SnacksHeroArt />}
-        />
-      </div>
-
       {/* key resets filters and page number when the category changes */}
       <ProductCatalog
         key={category}

@@ -1,6 +1,5 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
 import type { MouseEvent } from "react";
 import toast from "react-hot-toast";
@@ -21,8 +20,8 @@ interface WishlistHeartProps {
 /**
  * Toggle a product in/out of the signed-in customer's wishlist.
  *
+ * - Only rendered for signed-in customers; renders nothing when signed out.
  * - Reflects persisted Supabase state (no localStorage).
- * - Clicking while signed out routes to sign-in, preserving the page.
  * - Never triggers surrounding card/link navigation (stopPropagation).
  */
 export default function WishlistHeart({
@@ -31,22 +30,17 @@ export default function WishlistHeart({
   variant = "circle",
   className = "",
 }: WishlistHeartProps) {
-  const router = useRouter();
-  const pathname = usePathname();
   const { isSignedIn, isSaved, isPending, toggle } = useWishlist();
   const saved = isSaved(productId);
   const pending = isPending(productId);
+
+  if (!isSignedIn) return null;
 
   async function handleClick(event: MouseEvent<HTMLButtonElement>) {
     // Don't let the click bubble into card navigation.
     event.preventDefault();
     event.stopPropagation();
     if (pending) return;
-
-    if (!isSignedIn) {
-      router.push(`/sign-in?next=${encodeURIComponent(pathname)}`);
-      return;
-    }
 
     try {
       const result = await toggle(productId);
@@ -60,11 +54,9 @@ export default function WishlistHeart({
     }
   }
 
-  const label = isSignedIn
-    ? saved
-      ? `Remove ${productName} from wishlist`
-      : `Add ${productName} to wishlist`
-    : `Sign in to save ${productName} to your wishlist`;
+  const label = saved
+    ? `Remove ${productName} from wishlist`
+    : `Add ${productName} to wishlist`;
 
   if (variant === "pill") {
     return (
