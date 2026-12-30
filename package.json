@@ -6,8 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "seed:products": "tsx scripts/seed-products.ts"
+    "lint": "eslint"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",

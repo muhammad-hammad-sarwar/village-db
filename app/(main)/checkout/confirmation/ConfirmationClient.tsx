@@ -77,6 +77,7 @@ export default function ConfirmationClient() {
 
   useEffect(() => {
     let active = true;
+    console.log("REF", ref);
 
     if (!ref) {
       setState({ status: "not-found" });
@@ -93,6 +94,7 @@ export default function ConfirmationClient() {
         .select("*")
         .eq("order_number", ref)
         .maybeSingle();
+      console.log("ORDER", ref, order);
 
       if (!active) return;
       if (error) {
@@ -224,11 +226,15 @@ export default function ConfirmationClient() {
           >
             Product availability is reviewed by our team after an order is
             submitted. If an item is unavailable, we&rsquo;ll contact you to
-            discuss the available options, such as removing the item or
-            choosing a suitable replacement.
+            discuss the available options, such as removing the item or choosing
+            a suitable replacement.
           </NoteCard>
 
-          <NoteCard tone="info" icon={ShieldCheck} title="Store Pickup & Payment">
+          <NoteCard
+            tone="info"
+            icon={ShieldCheck}
+            title="Store Pickup & Payment"
+          >
             This order is for store pickup. No online payment was collected —
             our team will confirm the pickup details and payment arrangements
             when reviewing your order.
