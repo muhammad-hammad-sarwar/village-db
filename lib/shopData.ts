@@ -15,10 +15,7 @@ import type {
   Subcategory,
 } from "@/types/product";
 import type { SortValue } from "@/app/_components/common/SortSelect";
-import {
-  emptyFilters,
-  type Filters,
-} from "@/app/_components/shop/filters";
+import { emptyFilters, type Filters } from "@/app/_components/shop/filters";
 
 /**
  * URL key of a department page → the actual `category` value stored in
@@ -75,19 +72,18 @@ export async function fetchProductBySlugs(
 ): Promise<Product | null> {
   try {
     const supabase = await createClient();
+
     const { data, error } = await supabase
       .from("products")
       .select("*")
       .eq("is_active", true)
       .eq("category", categoryValueFromSlug(categorySlug))
-      // The URL slug is the kebab-cased name; match case-insensitively so
-      // DB names with a different casing still resolve.
-      .ilike("name", productNameFromSlug(productSlug))
-      .limit(1);
+      .eq("id", productSlug.toLowerCase())
+      .maybeSingle();
+
     if (error) throw error;
 
-    const row = data?.[0] as ProductRow | undefined;
-    return row ? toProduct(row) : null;
+    return data ? toProduct(data as ProductRow) : null;
   } catch (err) {
     console.error("[shopData] fetchProductBySlugs failed:", err);
     return null;
@@ -232,7 +228,11 @@ export function canonicalPageHref(
  * the response type — and at runtime that would even *execute* the base
  * query without the caller's `.range()`. The object wrapper stops both.
  */
-async function buildQuery(category: string | undefined, filters: Filters, sort: SortValue) {
+async function buildQuery(
+  category: string | undefined,
+  filters: Filters,
+  sort: SortValue,
+) {
   const supabase = await createClient();
   const order = SORT_ORDER[sort];
 
@@ -253,7 +253,9 @@ async function buildQuery(category: string | undefined, filters: Filters, sort: 
     const column = FACET_COLUMN[key];
     // Single value → eq; multiple → in (comma multi-select semantics kept).
     query =
-      values.length === 1 ? query.eq(column, values[0]) : query.in(column, values);
+      values.length === 1
+        ? query.eq(column, values[0])
+        : query.in(column, values);
   }
 
   // Mirror the client-side price semantics: empty string = no restriction.
@@ -400,7 +402,9 @@ export async function fetchPopularProducts(limit = 4): Promise<Product[]> {
 }
 
 /** One active product by id (ids are the URL slugs). */
-export async function fetchProductById(id: string): Promise<Product | undefined> {
+export async function fetchProductById(
+  id: string,
+): Promise<Product | undefined> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -413,7 +417,10 @@ export async function fetchProductById(id: string): Promise<Product | undefined>
 }
 
 /** Other active products in the same category. */
-export async function fetchSimilarProducts(product: Product, limit = 4): Promise<Product[]> {
+export async function fetchSimilarProducts(
+  product: Product,
+  limit = 4,
+): Promise<Product[]> {
   const { products } = await fetchProductPage({
     category: product.category,
     filters: emptyFilters,

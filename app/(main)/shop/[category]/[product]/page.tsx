@@ -43,28 +43,10 @@ export async function generateMetadata({
         ? [{ url: new URL(hero.src, SITE_URL).toString(), alt: hero.alt }]
         : undefined,
     },
-    twitter: {
-      card: "summary_large_image",
-      title: seo.title,
-      description: seo.description,
-      images: hero ? [new URL(hero.src, SITE_URL).toString()] : undefined,
-    },
   };
 }
 
-export default function ProductPage({ params }: PageProps) {
-  return (
-    <Suspense
-      fallback={
-        <div className="container-page py-10 text-muted">Loading product…</div>
-      }
-    >
-      <ProductSection params={params} />
-    </Suspense>
-  );
-}
-
-async function ProductSection({ params }: PageProps) {
+export default async function ProductPage({ params }: PageProps) {
   const { category, product } = await params;
   const foundProduct = await fetchProductBySlugs(category, product);
 
@@ -81,7 +63,6 @@ async function ProductSection({ params }: PageProps) {
         categorySlug={category}
         productSlug={product}
       />
-      <ProductContent product={foundProduct} related={related} />
       <ProductContent product={foundProduct} related={related} />
     </>
   );

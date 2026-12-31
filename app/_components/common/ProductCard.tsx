@@ -39,7 +39,17 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
             productName={product.name}
             className="absolute top-3 right-3"
           />
-          <ProductArtwork name={product.art} className="w-[57%]" />
+          {product.images[0] ? (
+            <Image
+              src={product.images[0].src}
+              alt={product.images[0].alt}
+              fill
+              sizes="(min-width: 1280px) 25vw, 50vw"
+              className="object-contain p-6"
+            />
+          ) : (
+            <ProductArtwork name={product.art} className="w-[57%]" />
+          )}
         </div>
 
         <div className="flex flex-1 flex-col p-4.5">
