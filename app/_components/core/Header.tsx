@@ -14,12 +14,56 @@ const subscribeToCartStore = (onStoreChange: () => void) =>
 
 const BULK_HREF = "/bulk-orders";
 
-type NavItem = { label: string; href: string; hasMenu?: boolean };
+type NavMenuItem = { label: string; href: string };
+
+type NavItem = {
+  label: string;
+  href: string;
+  hasMenu?: boolean;
+  menu?: NavMenuItem[];
+};
+
+const SHOP_CATEGORIES: NavMenuItem[] = [
+  { label: "Snacks & Candy", href: "/shop/snacks-candy" },
+  { label: "Chocolates", href: "/shop/chocolates" },
+  { label: "Groceries", href: "/shop/groceries" },
+  { label: "Personal Care", href: "/shop/personal-care" },
+  { label: "Baby Essentials", href: "/shop/baby-essentials" },
+  { label: "Fresh Food", href: "/shop/fresh-food" },
+  { label: "Drinks", href: "/shop/drinks" },
+];
+
+const SNACKS_SUBCATEGORIES = [
+  "Chips & Crisps",
+  "Candies",
+  "Chocolates",
+  "Biscuits & Cookies",
+  "Gum & Mints",
+] as const;
+
+const SNACKS_SUBCATEGORY_MENU: NavMenuItem[] = SNACKS_SUBCATEGORIES.map(
+  (label) => ({
+    label,
+    // The category page filters by ?subcategory=… (see lib/urlParams.ts),
+    // mirroring how ProductCatalog's tabs build their URLs.
+    href: `/shop/snacks-candy?subcategory=${encodeURIComponent(label)}`,
+  }),
+);
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/" },
-  { label: "Shop All", href: "/shop", hasMenu: true },
-  { label: "Snacks & Candy", href: "/shop/snacks-candy", hasMenu: true },
+  {
+    label: "Shop All",
+    href: "/shop",
+    hasMenu: true,
+    menu: SHOP_CATEGORIES,
+  },
+  {
+    label: "Snacks & Candy",
+    href: "/shop/snacks-candy",
+    hasMenu: true,
+    menu: SNACKS_SUBCATEGORY_MENU,
+  },
   { label: "Groceries", href: "/shop/groceries" },
   { label: "Personal Care", href: "/shop/personal-care" },
   { label: "Baby Essentials", href: "/shop/baby-essentials" },
@@ -263,10 +307,10 @@ function HeaderView({ pathname }: { pathname: string | null }) {
       <nav aria-label="Main" className="hidden border-t border-line lg:block">
         <div className="mx-auto flex max-w-[1216px] items-center justify-between px-4 py-[10px] xl:px-0">
           <ul className="flex items-center">
-            {NAV_ITEMS.map(({ label, href, hasMenu }) => {
+            {NAV_ITEMS.map(({ label, href, hasMenu, menu }) => {
               const active = href === activeHref;
               return (
-                <li key={href}>
+                <li key={href} className="group relative">
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
@@ -275,12 +319,35 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                     }`}
                   >
                     {label}
-                    {hasMenu && <ChevronDown className="w-2.5 opacity-60" />}
+                    {hasMenu && (
+                      <ChevronDown className="w-2.5 opacity-60 transition-transform duration-150 group-hover:rotate-180" />
+                    )}
 
                     {active && (
                       <span className="absolute inset-x-3.5 bottom-1 h-px bg-forest" />
                     )}
                   </Link>
+
+                  {menu && (
+                    <div className="invisible absolute left-0 top-full z-40 translate-y-1 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                      <ul
+                        role="menu"
+                        className="min-w-[190px] rounded-card border border-line bg-white p-2 shadow-card"
+                      >
+                        {menu.map((item) => (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              role="menuitem"
+                              className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-cream"
+                            >
+                              {item.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </li>
               );
             })}
