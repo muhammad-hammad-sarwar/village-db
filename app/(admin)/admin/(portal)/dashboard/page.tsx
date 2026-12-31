@@ -5,6 +5,7 @@ import {
   CircleAlert,
   ClipboardList,
   Heart,
+  PackageSearch,
   Plus,
   Tag,
   User,
@@ -14,67 +15,63 @@ import StatCard from "@/app/_components/admin/StatCard";
 import StatusBadge, {
   type OrderStatus,
 } from "@/app/_components/admin/StatusBadge";
+import { getStaffIdentity } from "@/lib/adminOrderData";
+import {
+  getAdminDashboardData,
+  type AdminRequestStatus,
+  type DashboardData,
+  type DashboardRecentOrder,
+  type DashboardRecentRequest,
+} from "@/lib/adminDashboard";
 
 export const metadata: Metadata = { title: "Store Overview" };
 
-// ---------------------------------------------------------------------------
-// TODO: replace all mock data below with Supabase queries
-// ---------------------------------------------------------------------------
-const staff = { name: "Maria Garcia", role: "Store Manager" };
+const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-const attention = [
-  {
-    ref: "VDB-2026-00142",
-    title: "Classic Chocolate Bar unavailable",
-    text: "Replacement proposed. Waiting for Sarah Johnson's response.",
-  },
-  {
-    ref: "VDB-2026-00138",
-    title: "Pending decision",
-    text: "Customer has not yet responded to replacement proposal.",
-  },
-  {
-    ref: "VDB-2026-00140",
+// Per-status copy for the "Orders Requiring Attention" list.
+const attentionCopy: Record<
+  DashboardData["attention"][number]["status"],
+  { title: string; text: (placedAt: string) => string }
+> = {
+  New: {
     title: "New order to review",
-    text: "Received 15 minutes ago. 5 items to verify availability.",
+    text: (placedAt) =>
+      `Placed ${shortDate(placedAt)} — items need an availability check.`,
   },
-];
+  "Under Review": {
+    title: "Needs staff review",
+    text: (placedAt) =>
+      `Under review since ${shortDate(placedAt)} — flagged items being resolved.`,
+  },
+  "Awaiting Response": {
+    title: "Awaiting customer decision",
+    text: (placedAt) =>
+      `Replacement proposed on ${shortDate(placedAt)} — waiting on the customer's response.`,
+  },
+  Preparing: { title: "", text: () => "" },
+  "Ready for Pickup": { title: "", text: () => "" },
+  Completed: { title: "", text: () => "" },
+  Cancelled: { title: "", text: () => "" },
+};
 
-const recentOrders: {
-  ref: string;
-  customer: string;
-  date: string;
-  status: OrderStatus;
-}[] = [
-  { ref: "VDB-2026-00142", customer: "Sarah Johnson", date: "Dec 5", status: "Preparing" },
-  { ref: "VDB-2026-00140", customer: "James Wilson", date: "Dec 5", status: "New" },
-  { ref: "VDB-2026-00138", customer: "Sarah Johnson", date: "Dec 3", status: "Awaiting" },
-  { ref: "VDB-2026-00124", customer: "Priya Patel", date: "Nov 28", status: "Ready" },
-  { ref: "VDB-2026-00112", customer: "Michael Chen", date: "Nov 20", status: "Completed" },
-];
-
-const recentRequests: {
-  name: string;
-  by: string;
-  date: string;
-  tone: "maroon" | "neutral" | "mustard";
-}[] = [
-  { name: "Imported Strawberry Candy", by: "Sarah Johnson", date: "Dec 2", tone: "maroon" },
-  { name: "Organic Almond Milk", by: "Sarah Johnson", date: "Nov 25", tone: "neutral" },
-  { name: "Gluten-Free Crackers", by: "David Kim", date: "Nov 18", tone: "mustard" },
-  { name: "Spicy Mango Salsa", by: "Sarah Johnson", date: "Nov 10", tone: "neutral" },
-];
-
-const toneClass = {
-  maroon: "bg-maroon/10 text-maroon",
-  neutral: "bg-line text-forest-deep",
-  mustard: "bg-mustard/20 text-[#8a6a1c]",
+const requestTone: Record<AdminRequestStatus, string> = {
+  submitted: "bg-maroon/10 text-maroon",
+  under_review: "bg-mustard/20 text-[#8a6a1c]",
+  added_to_catalog: "bg-line text-forest-deep",
+  not_planned: "bg-line text-forest-deep",
 };
 
 const outlineBtn =
   "inline-flex items-center gap-2 rounded-control border border-line bg-white px-4 py-2.5 text-[13px] font-medium text-forest-deep transition hover:bg-paper";
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  const [staff, data] = await Promise.all([
+    getStaffIdentity(),
+    getAdminDashboardData(),
+  ]);
+  const { stats, attention, recentOrders, recentRequests } = data;
+
   return (
     <>
       <AdminTopbar
@@ -111,13 +108,45 @@ export default function AdminDashboardPage() {
         {/* Stats */}
         <section
           aria-label="Store statistics"
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
         >
-          <StatCard label="Total Products" value={148} note="Across 7 categories" icon={Tag} />
-          <StatCard label="Pending Pickup" value={12} note="4 ready for pickup" icon={ClipboardList} />
-          <StatCard label="Awaiting Response" value={3} note="Needs customer action" icon={CircleAlert} alert />
-          <StatCard label="New Wishlist Requests" value={7} note="This week" icon={Heart} />
-          <StatCard label="Registered Customers" value={234} note="+12 this month" icon={User} />
+          <StatCard
+            label="Total Products"
+            value={stats.totalProducts}
+            note={`Across ${stats.totalCategories} categories`}
+            icon={Tag}
+          />
+          <StatCard
+            label="Pending Pickup"
+            value={stats.openOrders}
+            note={`${stats.readyForPickup} ready for pickup`}
+            icon={ClipboardList}
+          />
+          <StatCard
+            label="Awaiting Response"
+            value={stats.awaitingResponse}
+            note="Needs customer action"
+            icon={CircleAlert}
+            alert
+          />
+          <StatCard
+            label="New Wishlist Requests"
+            value={stats.wishlistThisWeek}
+            note="This week"
+            icon={Heart}
+          />
+          <StatCard
+            label="Registered Customers"
+            value={stats.totalCustomers}
+            note={`+${stats.customersThisMonth} this month`}
+            icon={User}
+          />
+          <StatCard
+            label="New Customer Requests"
+            value={stats.submittedRequests}
+            note={`${stats.requestsThisWeek} new this week`}
+            icon={PackageSearch}
+          />
         </section>
 
         {/* Orders requiring attention */}
@@ -129,30 +158,41 @@ export default function AdminDashboardPage() {
             Orders Requiring Attention
           </h2>
 
-          <ul className="mt-4 space-y-3">
-            {attention.map((item) => (
-              <li
-                key={item.ref}
-                className="flex items-center gap-4 rounded-control border border-line bg-white px-4 py-3"
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-control bg-cream text-forest-deep">
-                  <Tag className="size-4" aria-hidden="true" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-forest-deep">
-                    Order #{item.ref} · {item.title}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">{item.text}</p>
-                </div>
-                <Link
-                  href={`/admin/orders/${item.ref}`}
-                  className="shrink-0 rounded-control bg-maroon px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-maroon-deep"
-                >
-                  Review
-                </Link>
-              </li>
-            ))}
-          </ul>
+          {attention.length === 0 ? (
+            <p className="mt-4 text-[13px] text-muted">
+              All clear — no orders need attention right now.
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-3">
+              {attention.map((order) => {
+                const copy = attentionCopy[order.status];
+                return (
+                  <li
+                    key={order.ref}
+                    className="flex items-center gap-4 rounded-control border border-line bg-white px-4 py-3"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-control bg-cream text-forest-deep">
+                      <Tag className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-forest-deep">
+                        Order #{order.ref} · {copy.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {copy.text(order.placedAt)}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/admin/orders/${order.ref}`}
+                      className="shrink-0 rounded-control bg-maroon px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-maroon-deep"
+                    >
+                      Review
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
         {/* Recent orders + requests */}
@@ -181,27 +221,39 @@ export default function AdminDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {recentOrders.map((order) => (
-                    <tr key={order.ref} className="transition hover:bg-paper">
-                      <td className="px-5 py-4 font-semibold text-forest-deep">
-                        #{order.ref}
-                      </td>
-                      <td className="px-5 py-4 text-ink">{order.customer}</td>
-                      <td className="px-5 py-4 text-muted">{order.date}</td>
-                      <td className="px-5 py-4">
-                        <StatusBadge status={order.status} />
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={`/admin/orders/${order.ref}`}
-                          aria-label={`Open order ${order.ref}`}
-                          className="inline-block text-muted hover:text-forest-deep"
-                        >
-                          <ArrowRight className="size-4" aria-hidden="true" />
-                        </Link>
+                  {recentOrders.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-5 py-6 text-muted">
+                        No orders yet.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    recentOrders.map((order: DashboardRecentOrder) => (
+                      <tr key={order.ref} className="transition hover:bg-paper">
+                        <td className="px-5 py-4 font-semibold text-forest-deep">
+                          #{order.ref}
+                        </td>
+                        <td className="px-5 py-4 text-ink">{order.customer}</td>
+                        <td className="px-5 py-4 text-muted">
+                          {shortDate(order.date)}
+                        </td>
+                        <td className="px-5 py-4">
+                          <StatusBadge
+                            status={order.status as OrderStatus}
+                          />
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <Link
+                            href={`/admin/orders/${order.ref}`}
+                            aria-label={`Open order ${order.ref}`}
+                            className="inline-block text-muted hover:text-forest-deep"
+                          >
+                            <ArrowRight className="size-4" aria-hidden="true" />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -217,25 +269,31 @@ export default function AdminDashboardPage() {
               </Link>
             </header>
 
-            <ul className="divide-y divide-line border-t border-line">
-              {recentRequests.map((req) => (
-                <li key={req.name} className="flex items-center gap-3 px-5 py-4">
-                  <span
-                    className={`grid size-9 shrink-0 place-items-center rounded-control ${toneClass[req.tone]}`}
-                  >
-                    <Heart className="size-4" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-forest-deep">
-                      {req.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Requested by {req.by} · {req.date}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {recentRequests.length === 0 ? (
+              <p className="border-t border-line px-5 py-6 text-[13px] text-muted">
+                No customer requests yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line border-t border-line">
+                {recentRequests.map((req: DashboardRecentRequest) => (
+                  <li key={req.id} className="flex items-center gap-3 px-5 py-4">
+                    <span
+                      className={`grid size-9 shrink-0 place-items-center rounded-control ${requestTone[req.status]}`}
+                    >
+                      <Heart className="size-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-forest-deep">
+                        {req.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        Requested by {req.by} · {shortDate(req.date)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         </div>
       </main>
