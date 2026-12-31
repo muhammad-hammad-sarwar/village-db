@@ -115,7 +115,7 @@ async function CategorySection({
   // The URL key is not necessarily the stored category value.
   const dbCategory = DEPARTMENT_CATEGORY[category];
 
-  const [catalogue, facet] = await Promise.all([
+  const [catalogue, facet, brandFacet] = await Promise.all([
     fetchProductPage({
       category: dbCategory,
       filters,
@@ -127,7 +127,14 @@ async function CategorySection({
       category: dbCategory,
       facetKey: content.catalog.tabKey,
     }),
+    fetchFacetCounts({ category: dbCategory, facetKey: "brand" }),
   ]);
+
+  // Brand checkboxes list the brands actually stocked in this category.
+  const brandOptions = Object.keys(brandFacet.counts).sort();
+  const groups = content.catalog.groups.map((g) =>
+    g.key === "brand" ? { ...g, options: brandOptions } : g,
+  );
 
   // Out-of-range page: redirect to the canonical URL so the displayed
   // slice, pagination controls and browser URL always agree.
@@ -141,6 +148,7 @@ async function CategorySection({
       <ProductCatalog
         key={category}
         {...content.catalog}
+        groups={groups}
         products={catalogue.products}
         totalCount={catalogue.totalCount}
         allCount={facet.total}

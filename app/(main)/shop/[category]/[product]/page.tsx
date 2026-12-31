@@ -11,7 +11,9 @@ interface PageProps {
   params: Promise<{ category: string; product: string }>;
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
   const { category, product } = await params;
   const foundProduct = await fetchProductBySlugs(category, product);
 
@@ -37,7 +39,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${seo.title} | Village DB Food Mart`,
       description: seo.description,
       url,
-      images: hero ? [{ url: new URL(hero.src, SITE_URL).toString(), alt: hero.alt }] : undefined,
+      images: hero
+        ? [{ url: new URL(hero.src, SITE_URL).toString(), alt: hero.alt }]
+        : undefined,
     },
     twitter: {
       card: "summary_large_image",
@@ -48,7 +52,19 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function ProductPage({ params }: PageProps) {
+export default function ProductPage({ params }: PageProps) {
+  return (
+    <Suspense
+      fallback={
+        <div className="container-page py-10 text-muted">Loading product…</div>
+      }
+    >
+      <ProductSection params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductSection({ params }: PageProps) {
   const { category, product } = await params;
   const foundProduct = await fetchProductBySlugs(category, product);
 
@@ -65,6 +81,7 @@ export default async function ProductPage({ params }: PageProps) {
         categorySlug={category}
         productSlug={product}
       />
+      <ProductContent product={foundProduct} related={related} />
       <ProductContent product={foundProduct} related={related} />
     </>
   );

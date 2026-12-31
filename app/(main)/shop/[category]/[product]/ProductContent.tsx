@@ -10,7 +10,10 @@ interface ProductContentProps {
   related: Product[];
 }
 
-export default function ProductContent({ product, related }: ProductContentProps) {
+export default function ProductContent({
+  product,
+  related,
+}: ProductContentProps) {
   const categoryHref = `/shop?category=${encodeURIComponent(product.category)}`;
 
   const crumbs = [
@@ -26,7 +29,7 @@ export default function ProductContent({ product, related }: ProductContentProps
         <Breadcrumbs items={crumbs} />
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-14">
-          <ProductGallery images={product.images} />
+          <ProductGallery images={product.images} art={product.art} />
 
           <ProductInfo product={product} />
         </div>
