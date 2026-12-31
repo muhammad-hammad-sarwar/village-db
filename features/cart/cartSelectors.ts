@@ -8,6 +8,11 @@ import type { CartItem } from "./cartSlice";
 export const selectCartItems = (state: RootState) => state.cart.items;
 
 /**
+ * Returns true once the cart has finished hydrating from localStorage
+ */
+export const selectCartIsHydrated = (state: RootState) => state.cart.hydrated;
+
+/**
  * Returns the total quantity of all items in the cart
  * Sum of individual product quantities (not number of unique products)
  */

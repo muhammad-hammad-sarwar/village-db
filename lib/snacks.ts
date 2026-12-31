@@ -1,7 +1,5 @@
 import type { Product } from "../types/product";
 
-type Snack = Omit<Product, "category" | "type">;
-
 // Placeholder catalogue. The first 8 come from the design; the rest (page 2),
 // plus every brand and pack type, are made up. Replace with real data later.
 

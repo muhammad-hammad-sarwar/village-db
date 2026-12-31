@@ -1,4 +1,4 @@
-const TABS = ["Description", "Product Details", "Pickup & Delivery"];
+const TABS = ["Description", "Product Details", "Pickup"];
 
 /** Static for now: tab labels are display only, the Description is always shown. */
 export default function ProductTabs({ description }: { description: string }) {

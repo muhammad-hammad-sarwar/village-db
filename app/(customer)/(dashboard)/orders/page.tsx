@@ -23,6 +23,7 @@ interface OrderRow {
 type KnownStatus =
   | "preparing"
   | "awaiting_response"
+  | "under_review"
   | "available"
   | "ready_for_pickup"
   | "completed"
@@ -33,6 +34,7 @@ type KnownStatus =
 const statusStyle: Record<KnownStatus, { label: string; cls: string }> = {
   preparing: { label: "Preparing", cls: "bg-mustard/20 text-cocoa" },
   awaiting_response: { label: "Awaiting Response", cls: "bg-maroon/10 text-maroon" },
+  under_review: { label: "Under Review", cls: "bg-cream text-forest-soft" },
   available: { label: "Available", cls: "bg-cream text-forest-soft" },
   ready_for_pickup: { label: "Ready for Pickup", cls: "bg-mist text-forest-deep" },
   completed: { label: "Completed", cls: "bg-forest text-white" },

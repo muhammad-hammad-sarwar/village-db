@@ -40,10 +40,7 @@ export default function RootLayout({
       <body className="min-h-full">
         {children}
         {/* Global toast notifications (order placement, auth notices, …) */}
-        <Toaster
-          position="top-center"
-          toastOptions={{ duration: 4000 }}
-        />
+        <Toaster position="top-center" toastOptions={{ duration: 4000 }} />
       </body>
     </html>
   );

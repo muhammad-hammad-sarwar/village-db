@@ -17,7 +17,8 @@ online payment).
 - There is no test framework in this repo.
 - Package manager is pnpm (`packageManager: pnpm@11.22.0`); don't use npm/yarn here.
 - Database schema lives in `supabase/migrations/*.sql` (numbered, applied in order;
-  currently: products → orders/order_items → `create_order` RPC).
+  currently: products → orders/order_items → `create_order` RPC → wishlists →
+  product_requests → admin order workflow).
 
 ## Read this first (Next.js 16)
 
@@ -79,9 +80,23 @@ for route protection). Two conventions that matter most here:
   redirecting to `/sign-in?next=…`. This complements (doesn't replace)
   `proxy.ts`.
 
+## Admin order workflow (migration 006)
+
+- Admin order list + detail pages query Supabase (`lib/adminOrderData.ts`);
+  staff reads go through role-scoped RLS SELECT policies. Writes happen only
+  via the `SECURITY DEFINER` RPCs `admin_set_order_status`,
+  `admin_mark_item_unavailable`, `admin_remove_order_item`,
+  `admin_propose_substitution`, `respond_order_substitution`,
+  `admin_send_order_message` (staff-gated inside the function body).
+- `orders.status` is widened with the portal states; `order_items.available`
+  flags items during review; `order_substitutions` + `order_messages` back the
+  replacement proposal and the staff/customer thread. An *accepted*
+  substitution swaps the line to the replacement product and recomputes totals.
+- `lib/adminOrders.ts` + `lib/adminOrderDetails.ts` still export the UI
+  status/label types and DB↔UI mappers (`dbStatusToUi`, `uiToDbStatus`,
+  `dbReplyState`, `replyStateToDb`) shared by portal and dashboard.
+
 ## Known demo / placeholder areas (out of scope unless asked)
 
-- Admin portal and customer-dashboard order pages still render static demo
-  data (`lib/adminOrders.ts` and friends) rather than querying Supabase.
 - `/bulk-orders` is a frontend-only form (console.log submit).
 - `features/cart/cartSlice.ts` has stray `console.log("Running")` debug lines.

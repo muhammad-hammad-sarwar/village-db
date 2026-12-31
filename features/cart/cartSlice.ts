@@ -8,10 +8,12 @@ export interface CartItem {
 
 export interface CartState {
   items: CartItem[];
+  hydrated: boolean;
 }
 
 const initialState: CartState = {
   items: [],
+  hydrated: false,
 };
 
 const cartSlice = createSlice({
@@ -67,6 +69,11 @@ const cartSlice = createSlice({
 
     hydrateCart(state, action: PayloadAction<CartItem[]>) {
       state.items = action.payload;
+      state.hydrated = true;
+    },
+
+    markCartHydrated(state) {
+      state.hydrated = true;
     },
   },
 });
@@ -78,6 +85,7 @@ export const {
   decrementQuantity,
   clearCart,
   hydrateCart,
+  markCartHydrated,
 } = cartSlice.actions;
 
 export default cartSlice.reducer;

@@ -4,9 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccountMenu from "@/app/_components/auth/AccountMenu";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { useAppSelector } from "@/lib/redux/hooks";
+import { store } from "@/lib/redux/store";
 import { selectCartTotalQuantity } from "@/features/cart/cartSelectors";
+
+const subscribeToCartStore = (onStoreChange: () => void) =>
+  store.subscribe(onStoreChange);
 
 const BULK_HREF = "/bulk-orders";
 
@@ -111,11 +115,24 @@ function HeaderView({ pathname }: { pathname: string | null }) {
   const bulkActive = pathname ? isActivePath(pathname, BULK_HREF) : false;
   const [menuOpen, setMenuOpen] = useState(false);
   const cartCount = useAppSelector(selectCartTotalQuantity);
+  // The client Redux store outlives navigations, but the server always
+  // re-renders with a fresh store — so read the hydration flag with a false
+  // server snapshot: the badge matches the SSR HTML on every load and only
+  // switches to the live count after hydration completes on the client.
+  const cartHydrated = useSyncExternalStore(
+    subscribeToCartStore,
+    () => store.getState().cart.hydrated,
+    () => false,
+  );
 
-  // Close the drawer whenever the route changes
-  useEffect(() => {
+  // Close the drawer whenever the route changes — done during render (React's
+  // "store information from previous renders" pattern) instead of in an
+  // effect, so navigation never causes an extra commit.
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setMenuOpen(false);
-  }, [pathname]);
+  }
 
   // Lock body scroll + close on Escape while the drawer is open
   useEffect(() => {
@@ -186,7 +203,8 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                 alt="Village DB Food Mart"
                 width={201}
                 height={67}
-                className="h-10 w-auto sm:h-12 lg:h-[67px]"
+                className="h-10 w-auto sm:h-12 lg:h-16.75"
+                preload={true}
               />
             </Link>
           </div>
@@ -196,10 +214,16 @@ function HeaderView({ pathname }: { pathname: string | null }) {
 
           {/* Account + cart */}
           <div className="flex items-center justify-end gap-1">
-            <AccountMenu />
+            <Suspense fallback={null}>
+              <AccountMenu />
+            </Suspense>
             <Link
               href="/cart"
-              aria-label={`Shopping cart, ${cartCount} items`}
+              aria-label={
+                cartHydrated
+                  ? `Shopping cart, ${cartCount} items`
+                  : "Shopping cart, loading"
+              }
               className={`relative flex h-10.5 w-10.5 items-center justify-center rounded-xl transition-colors ${pathname == "/cart" ? "bg-maroon/10 hover:bg-maroon/15" : "hover:bg-cream"}`}
             >
               <svg
@@ -217,9 +241,16 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                 <circle cx="7" cy="16.5" r="1" />
                 <circle cx="14.5" cy="16.5" r="1" />
               </svg>
-              <span className="absolute right-0.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-semibold leading-none text-white">
-                {cartCount}
-              </span>
+              {cartHydrated ? (
+                <span className="absolute right-0.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-semibold leading-none text-white">
+                  {cartCount}
+                </span>
+              ) : (
+                <span
+                  aria-hidden
+                  className="absolute right-0.5 top-1.5 h-4 w-4 animate-pulse rounded-full bg-maroon/40"
+                />
+              )}
             </Link>
           </div>
         </div>

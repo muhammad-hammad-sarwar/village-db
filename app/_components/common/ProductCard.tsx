@@ -1,5 +1,8 @@
+"use client";
+
 import type { Product } from "@/types/product";
 import ProductArtwork from "./ProductArtwork";
+import WishlistHeart from "@/app/_components/wishlist/WishlistHeart";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -23,11 +26,19 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-card border border-line bg-white transition-shadow hover:shadow-card">
-      <Link href={productHref} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2">
+      <Link
+        href={productHref}
+        className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+      >
         <div className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#f7f1e1] to-[#ede2c7]">
           <span className="absolute top-3 left-3 z-10 rounded-pill border border-line bg-paper/90 px-2.5 py-1 text-[11px] font-bold tracking-wider text-forest-deep uppercase">
             {product.badge}
           </span>
+          <WishlistHeart
+            productId={product.id}
+            productName={product.name}
+            className="absolute top-3 right-3"
+          />
           {product.images[0] ? (
             <Image
               src={product.images[0].src}

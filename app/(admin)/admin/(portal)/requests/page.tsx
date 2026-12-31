@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import RequestsManager from "@/app/_components/admin/RequestsManager";
-import { adminRequests } from "@/lib/adminRequests";
+import { getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Customer Requests" };
 
-const staff = { name: "Maria Garcia", role: "Store Manager" };
-
-export default function AdminRequestsPage() {
+export default async function AdminRequestsPage() {
+  const staff = await getStaffIdentity();
   return (
     <>
       <AdminTopbar
@@ -27,7 +26,8 @@ export default function AdminRequestsPage() {
           </p>
         </div>
 
-        <RequestsManager initial={adminRequests} />
+        {/* DB-backed: RequestsManager queries Supabase (RLS scopes to staff role) */}
+        <RequestsManager />
       </main>
     </>
   );

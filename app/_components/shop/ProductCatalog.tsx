@@ -76,7 +76,7 @@ export default function ProductCatalog({
   const activeTab =
     selected.length === 0 ? "" : selected.length === 1 ? selected[0] : null;
   const heading =
-    activeTab === "" ? allHeading : activeTab ?? "Selected Categories";
+    activeTab === "" ? allHeading : (activeTab ?? "Selected Categories");
 
   const tabs = [
     { value: "", label: allTabLabel, count: allCount ?? totalCount },
@@ -95,7 +95,7 @@ export default function ProductCatalog({
 
   // URL update helpers
   const updateUrl = (newParams: URLSearchParams) => {
-    router.push(`${pathname}?${newParams.toString()}`);
+    router.push(`${pathname}?${newParams.toString()}`, { scroll: false });
   };
 
   const changeFilters = (next: Filters) => {
@@ -219,7 +219,11 @@ export default function ProductCatalog({
             </div>
           )}
 
-          <Pagination page={safePage} pageCount={pageCount} onChange={changePage} />
+          <Pagination
+            page={safePage}
+            pageCount={pageCount}
+            onChange={changePage}
+          />
         </section>
       </div>
     </div>

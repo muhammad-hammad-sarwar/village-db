@@ -34,11 +34,18 @@ export default function FilterSidebar({
   const [localMin, setLocalMin] = useState(filters.min);
   const [localMax, setLocalMax] = useState(filters.max);
 
-  // Keep local state in sync when props change (e.g., URL changes from elsewhere)
-  useEffect(() => {
+  // Keep local state in sync when the props change (e.g., URL changes from
+  // elsewhere) — done during render, so a prop change is visible in the same
+  // commit instead of after one.
+  const [prevFilters, setPrevFilters] = useState({
+    min: filters.min,
+    max: filters.max,
+  });
+  if (prevFilters.min !== filters.min || prevFilters.max !== filters.max) {
+    setPrevFilters({ min: filters.min, max: filters.max });
     setLocalMin(filters.min);
     setLocalMax(filters.max);
-  }, [filters.min, filters.max]);
+  }
 
   // Debounced callback refs
   const minTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

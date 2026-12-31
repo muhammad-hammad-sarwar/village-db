@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { PostgrestFilterBuilder } from "@supabase/supabase-js";
 import type {
   Brand,
   Category,
@@ -16,10 +15,7 @@ import type {
   Subcategory,
 } from "@/types/product";
 import type { SortValue } from "@/app/_components/common/SortSelect";
-import {
-  emptyFilters,
-  type Filters,
-} from "@/app/_components/shop/filters";
+import { emptyFilters, type Filters } from "@/app/_components/shop/filters";
 
 /**
  * URL key of a department page → the actual `category` value stored in
@@ -35,6 +31,84 @@ export const DEPARTMENT_CATEGORY: Record<string, string> = {
   drinks: "Drinks",
   "fresh-food": "Fresh Food",
 };
+
+/**
+ * Special case for the product-URL category slug → DB value mapping: the `&`
+ * in "Snacks & Candy" is stripped when ProductCard slugifies the category,
+ * so the reverse mapping cannot be pure title-casing.
+ */
+const CATEGORY_SLUG_REVERSE: Record<string, string> = {
+  "snacks-candy": "Snacks & Candy",
+};
+
+/** Inverse of ProductCard's category slugification: slug → DB value. */
+function categoryValueFromSlug(slug: string): string {
+  return (
+    CATEGORY_SLUG_REVERSE[slug] ??
+    slug
+      .split("-")
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ")
+  );
+}
+
+/**
+ * Looks up one active product by its URL slugs (category + kebab-cased
+ * product name), the exact scheme ProductCard uses for product links.
+ * Returns null when nothing matches or the fetch fails (logged) — callers
+ * render their not-found / empty state.
+ */
+export async function fetchProductBySlugs(
+  categorySlug: string,
+  productSlug: string,
+): Promise<Product | null> {
+  try {
+    const supabase = await createClient();
+
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .eq("category", categoryValueFromSlug(categorySlug))
+      .eq("id", productSlug.toLowerCase())
+      .maybeSingle();
+
+    if (error) throw error;
+
+    return data ? toProduct(data as ProductRow) : null;
+  } catch (err) {
+    console.error("[shopData] fetchProductBySlugs failed:", err);
+    return null;
+  }
+}
+
+/**
+ * "You Might Also Like" for a product page: other active products in the
+ * same category. (The old static scorer weighted same-category above all
+ * else, so a plain category lookup keeps the same spirit.) Deterministic:
+ * ordered by id, capped at `limit`.
+ */
+export async function fetchRelatedForProduct(
+  product: Product,
+  limit = 4,
+): Promise<Product[]> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .eq("category", product.category)
+      .neq("id", product.id)
+      .order("id", { ascending: true })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map(toProduct);
+  } catch (err) {
+    console.error("[shopData] fetchRelatedForProduct failed:", err);
+    return [];
+  }
+}
 
 /** URL facet key → Postgres column on public.products. */
 const FACET_COLUMN: Record<FacetKey, string> = {
@@ -150,7 +224,7 @@ async function buildQuery(
   category: string | undefined,
   filters: Filters,
   sort: SortValue,
-): Promise<{ query: PostgrestFilterBuilder<any, any, any, any> }> {
+) {
   const supabase = await createClient();
   const order = SORT_ORDER[sort];
 
@@ -171,7 +245,9 @@ async function buildQuery(
     const column = FACET_COLUMN[key];
     // Single value → eq; multiple → in (comma multi-select semantics kept).
     query =
-      values.length === 1 ? query.eq(column, values[0]) : query.in(column, values);
+      values.length === 1
+        ? query.eq(column, values[0])
+        : query.in(column, values);
   }
 
   // Mirror the client-side price semantics: empty string = no restriction.
@@ -318,7 +394,9 @@ export async function fetchPopularProducts(limit = 4): Promise<Product[]> {
 }
 
 /** One active product by id (ids are the URL slugs). */
-export async function fetchProductById(id: string): Promise<Product | undefined> {
+export async function fetchProductById(
+  id: string,
+): Promise<Product | undefined> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
@@ -331,7 +409,10 @@ export async function fetchProductById(id: string): Promise<Product | undefined>
 }
 
 /** Other active products in the same category. */
-export async function fetchSimilarProducts(product: Product, limit = 4): Promise<Product[]> {
+export async function fetchSimilarProducts(
+  product: Product,
+  limit = 4,
+): Promise<Product[]> {
   const { products } = await fetchProductPage({
     category: product.category,
     filters: emptyFilters,

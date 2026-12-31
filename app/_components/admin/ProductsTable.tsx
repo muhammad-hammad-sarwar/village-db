@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   ChevronDown,
@@ -24,8 +25,10 @@ export type ProductRow = {
   availability: Availability;
   /** ISO date, e.g. 2026-12-04 */
   updated: string;
-  /** Tailwind classes for the small thumbnail square */
-  swatch: string;
+  /** Hero image URL (products table images -> 0); optional */
+  image?: string;
+  /** Link to the real public product page, e.g. /shop/chocolates/kit-kat-bar */
+  href: string;
 };
 
 const PAGE_SIZE = 7;
@@ -222,12 +225,13 @@ export default function ProductsTable({ rows }: { rows: ProductRow[] }) {
               <tr key={p.id} className="transition hover:bg-paper">
                 <td className="px-5 py-3.5">
                   <div className="flex items-center gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-11 shrink-0 place-items-center rounded-control bg-cream"
-                    >
-                      <span
-                        className={`size-4 rounded-[3px] border border-black/5 ${p.swatch}`}
+                    <span className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-control bg-cream">
+                      <Image
+                        src={p.image ?? "/products/placeholder.webp"}
+                        alt=""
+                        fill
+                        sizes="44px"
+                        className="object-contain p-1"
                       />
                     </span>
                     <div className="min-w-0">
@@ -249,14 +253,14 @@ export default function ProductsTable({ rows }: { rows: ProductRow[] }) {
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-1 text-muted">
                     <Link
-                      href={`/admin/products/${p.id}/edit`}
+                      href={p.href}
                       aria-label={`Edit ${p.name}`}
                       className="rounded-control p-2 transition hover:bg-cream hover:text-forest-deep"
                     >
                       <SquarePen className="size-4" aria-hidden="true" />
                     </Link>
                     <Link
-                      href={`/admin/products/${p.id}`}
+                      href={p.href}
                       aria-label={`View ${p.name}`}
                       className="rounded-control p-2 transition hover:bg-cream hover:text-forest-deep"
                     >

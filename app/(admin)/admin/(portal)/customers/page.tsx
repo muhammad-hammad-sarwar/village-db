@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import CustomersManager from "@/app/_components/admin/CustomersManager";
 import { adminCustomers } from "@/lib/adminCustomers";
+import { getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Customers" };
 
-const staff = { name: "Maria Garcia", role: "Store Manager" };
-
-export default function AdminCustomersPage() {
+export default async function AdminCustomersPage() {
+  const staff = await getStaffIdentity();
   return (
     <>
       <AdminTopbar
