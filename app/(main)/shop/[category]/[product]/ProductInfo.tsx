@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import Link from "next/link";
 import type { Product } from "@/types/product";
 import { getPackLabel } from "@/lib/productMeta";
-import { addToCart, incrementQuantity, decrementQuantity } from "@/features/cart/cartSlice";
+import { setQuantity, decrementQuantity } from "@/features/cart/cartSlice";
 import { selectCartItemQuantity } from "@/features/cart/cartSelectors";
 import { Icon } from "@/app/_components/product/Icon";
 import WishlistHeart from "@/app/_components/wishlist/WishlistHeart";
@@ -22,17 +23,34 @@ export default function ProductInfo({ product }: ProductInfoProps) {
   const dispatch = useAppDispatch();
   const pack = getPackLabel(product);
   const quantityInCart = useAppSelector((state) => selectCartItemQuantity(state, product.id));
+  const inCart = quantityInCart > 0;
+
+  // Quantity the user has picked with the stepper before committing to the
+  // cart. While set, it overrides the live cart quantity; null means the
+  // cart is the source of truth (displayed as 1 when the item is absent,
+  // i.e. "adding the button will add one").
+  const [pendingQuantity, setPendingQuantity] = useState<number | null>(null);
+  const quantity = pendingQuantity ?? Math.max(quantityInCart, 1);
 
   const handleAddToCart = () => {
-    dispatch(addToCart(product));
+    dispatch(setQuantity({ product, quantity }));
+    setPendingQuantity(null);
   };
 
   const handleIncrement = () => {
-    dispatch(incrementQuantity(product.id));
+    setPendingQuantity(quantity + 1);
   };
 
   const handleDecrement = () => {
-    dispatch(decrementQuantity(product.id));
+    const next = quantity - 1;
+    if (next < 0) return;
+    if (next === 0) {
+      // Stepping down to zero: drop the item from the cart entirely.
+      setPendingQuantity(null);
+      dispatch(decrementQuantity(product.id));
+      return;
+    }
+    setPendingQuantity(next);
   };
 
   return (
@@ -68,14 +86,14 @@ export default function ProductInfo({ product }: ProductInfoProps) {
           <button
             type="button"
             onClick={handleDecrement}
-            disabled={quantityInCart <= 0}
+            disabled={!inCart && quantity <= 1}
             aria-label={`Decrease quantity of ${product.name}`}
             className="grid h-full w-10 place-items-center text-forest-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors hover:bg-cream"
           >
             <Icon name="minus" />
           </button>
           <span className="w-8 text-center text-sm font-semibold tabular-nums text-forest-deep">
-            {Math.max(quantityInCart, 1)}
+            {quantity}
           </span>
           <button
             type="button"
@@ -92,7 +110,7 @@ export default function ProductInfo({ product }: ProductInfoProps) {
           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-control bg-forest text-sm font-semibold text-white transition hover:bg-forest-deep"
         >
           <Icon name="cart" className="h-[18px] w-[18px]" />
-          {quantityInCart > 0 ? "Update Cart" : "Add to Cart"}
+          {inCart ? "Update Cart" : "Add to Cart"}
         </button>
         <WishlistHeart
           productId={product.id}

@@ -56,8 +56,33 @@ const cartSlice = createSlice({
         if (state.items[index].quantity <= 1) {
           state.items.splice(index, 1);
         } else {
-          state.items[index].quantity -= 1;
+          state.items[index] = {
+            ...state.items[index],
+            quantity: state.items[index].quantity - 1,
+          };
         }
+      }
+    },
+
+    /**
+     * Sets the cart quantity for a product to an exact value, adding the
+     * item when it is not in the cart yet. Used by the product-page
+     * stepper so a quantity chosen before "Add to Cart" is committed.
+     * Replaces the item object so the persistence listener sees a new
+     * array reference.
+     */
+    setQuantity(
+      state,
+      action: PayloadAction<{ product: Product; quantity: number }>,
+    ) {
+      const { product, quantity } = action.payload;
+      const index = state.items.findIndex(
+        (item) => item.product.id === product.id,
+      );
+      if (index >= 0) {
+        state.items[index] = { ...state.items[index], product, quantity };
+      } else {
+        state.items.push({ product, quantity });
       }
     },
 
@@ -83,6 +108,7 @@ export const {
   removeFromCart,
   incrementQuantity,
   decrementQuantity,
+  setQuantity,
   clearCart,
   hydrateCart,
   markCartHydrated,

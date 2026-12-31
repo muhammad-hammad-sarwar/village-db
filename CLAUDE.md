@@ -13,12 +13,15 @@ online payment).
 
 - `pnpm dev` / `pnpm build` / `pnpm start` — dev server, production build, prod server.
 - `pnpm lint` — ESLint (v10, flat config via `eslint-config-next`).
-- `pnpm seed:products` — seeds `public.products` via service-role; reads `.env.local`.
 - There is no test framework in this repo.
 - Package manager is pnpm (`packageManager: pnpm@11.22.0`); don't use npm/yarn here.
+- **Never run slow verification commands on your own initiative** — `pnpm build`,
+  `pnpm lint`, `pnpm exec tsc --noEmit`, and similar long-running checks take a
+  lot of time. Instead, ask the user to run them (e.g. "run `! pnpm exec tsc
+--noEmit`") and only execute them after they explicitly say to.
 - Database schema lives in `supabase/migrations/*.sql` (numbered, applied in order;
-  currently: products → orders/order_items → `create_order` RPC → wishlists →
-  product_requests → admin order workflow).
+  currently: products → orders/order_items → `create_order` RPC → product-size fix →
+  `create_profiles` → wishlists → product_requests → admin order workflow).
 
 ## Read this first (Next.js 16)
 
@@ -42,16 +45,33 @@ for route protection). Two conventions that matter most here:
   - `app/(main)` — public storefront: home, `/shop`, `/cart`, `/checkout`,
     `/checkout/confirmation`, `/bulk-orders`. Layout mounts the Redux cart
     (`ReduxProvider` + `CartInitializer` hydrate/persist).
-  - `app/(customer)` — auth pages (`/sign-in`, `/sign-up`, password flows)
-    and `app/(customer)/(dashboard)` customer area (`/dashboard`, `/orders`,
-    `/messages`, `/wishlist`, `/profile`).
-  - `app/(admin)/admin/(portal)` — staff portal (separate admin login + role gate).
+  - `app/(customer)` — auth pages (`/sign-in`, `/sign-up`, `/forgot-password`,
+    `/reset-password`) and `app/(customer)/(dashboard)` customer area
+    (`/dashboard`, `/orders` + `/orders/[orderNumber]` detail, `/wishlist`,
+    `/profile`). There is no `/messages` route — the staff/customer message
+    thread renders inside the customer's order-detail page.
+  - `app/(legal)` — static `/privacy-policy` and `/terms` pages.
+  - `app/(admin)/admin/(portal)` — staff portal (separate admin login + role
+    gate): `/admin/login`, `/admin/dashboard`, `/admin/customers`,
+    `/admin/orders` + `/admin/orders/[ref]`, `/admin/requests`,
+    `/admin/products` + `/admin/products/[id]` + `/edit`.
   - Shared components live in `app/_components/<domain>/` (ui, cart, checkout,
-    confirmation, home, admin, auth).
+    confirmation, home, admin, auth, wishlist).
 - **Redux cart** (`features/cart/`, `lib/redux/`): slice + memoized selectors
   in `features/cart/`; localStorage persistence (`village-db-cart` key) is a
   `store.subscribe` listener, so `dispatch(clearCart())` automatically clears
   both Redux state and localStorage. Don't add a second cart implementation.
+  Pitfall: cart selectors memoize on the `state.cart.items` array reference,
+  and the persistence listener only fires on a new array reference — so
+  reducers must **replace** item objects (`state.items[i] = { ...item,
+quantity: n }`); in-place `item.quantity += 1` mutates without changing the
+  array reference and silently leaves the UI + storage stale.
+- **Wishlist** (`lib/wishlist.ts` + `app/_components/wishlist/`): Supabase
+  `wishlists` table RLS-scoped to `auth.uid()`. Client-side, a React
+  `WishlistProvider` (mounted in the main layout) caches the signed-in user's
+  product ids and exposes `useWishlist()` to `WishlistHeart` toggles on
+  product cards; the `/wishlist` page fetches items server-side with an
+  embedded products join, dropping rows whose product is inactive.
 - **Supabase** (`lib/supabase/`): `client.ts` = `createBrowserClient` for
   client components; `server.ts` = `createServerClient` with the
   `next/headers` cookie adapter for server components/route handlers.
@@ -80,17 +100,20 @@ for route protection). Two conventions that matter most here:
   redirecting to `/sign-in?next=…`. This complements (doesn't replace)
   `proxy.ts`.
 
-## Admin order workflow (migration 006)
+## Admin order workflow (migration `20261230000001`)
 
 - Admin order list + detail pages query Supabase (`lib/adminOrderData.ts`);
-  staff reads go through role-scoped RLS SELECT policies. Writes happen only
+  the rest of the portal and the customer dashboard do the same via
+  `lib/adminDashboard.ts`, `lib/adminCustomers.ts`, `lib/adminProducts.ts`,
+  and `lib/customerDashboard.ts`. Staff reads go through role-scoped RLS
+  SELECT policies. Writes happen only
   via the `SECURITY DEFINER` RPCs `admin_set_order_status`,
   `admin_mark_item_unavailable`, `admin_remove_order_item`,
   `admin_propose_substitution`, `respond_order_substitution`,
   `admin_send_order_message` (staff-gated inside the function body).
 - `orders.status` is widened with the portal states; `order_items.available`
   flags items during review; `order_substitutions` + `order_messages` back the
-  replacement proposal and the staff/customer thread. An *accepted*
+  replacement proposal and the staff/customer thread. An _accepted_
   substitution swaps the line to the replacement product and recomputes totals.
 - `lib/adminOrders.ts` + `lib/adminOrderDetails.ts` still export the UI
   status/label types and DB↔UI mappers (`dbStatusToUi`, `uiToDbStatus`,
@@ -98,5 +121,8 @@ for route protection). Two conventions that matter most here:
 
 ## Known demo / placeholder areas (out of scope unless asked)
 
+- `all-categories.patch` at the repo root is an unapplied patch (product page
+  refactor passing `related` products as props instead of `getRelatedProducts`);
+  don't assume those changes are in the code.
 - `/bulk-orders` is a frontend-only form (console.log submit).
 - `features/cart/cartSlice.ts` has stray `console.log("Running")` debug lines.
