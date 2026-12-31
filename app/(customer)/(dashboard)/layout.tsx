@@ -1,18 +1,5 @@
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
-import Sidebar from "../_components/Sidebar";
-
-async function SessionSidebar() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-
-  const fullName =
-    typeof user?.user_metadata?.full_name === "string" ? user.user_metadata.full_name.trim() : "";
-  const contact = user?.email || user?.phone || "";
-
-  return <Sidebar user={{ name: fullName || contact || "Your account", email: contact }} />;
-}
+import Sidebar, { SidebarFallback } from "../_components/Sidebar";
 
 export default function DashboardLayout({
   children,
@@ -21,8 +8,12 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="flex min-h-screen bg-paper">
-      <Suspense fallback={<aside className="hidden w-64 shrink-0 border-r border-line lg:block" />}>
-        <SessionSidebar />
+      {/* Sidebar calls usePathname(), so it must stream in from a Suspense
+          boundary during prerendering. The fallback is the full static shell
+          (only the active-link highlight is deferred), so the sidebar is
+          visible immediately on first paint. */}
+      <Suspense fallback={<SidebarFallback />}>
+        <Sidebar />
       </Suspense>
       <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-10">
         <div className="mx-auto max-w-5xl">{children}</div>
