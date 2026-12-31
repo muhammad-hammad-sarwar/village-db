@@ -4,26 +4,27 @@ import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import ProductEditForm from "@/app/_components/admin/ProductEditForm";
-import { adminProducts, getAdminProduct } from "@/lib/adminProducts";
+import {
+  getAdminCategories,
+  getAdminProduct,
+} from "@/lib/adminProducts";
+import { getStaffIdentity } from "@/lib/adminOrderData";
 
 type Props = { params: Promise<{ id: string }> };
 
-// TODO: replace with the signed-in staff member
-const staff = { name: "Maria Garcia", role: "Store Manager" };
-
-export function generateStaticParams() {
-  return adminProducts.map((p) => ({ id: p.id }));
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const product = getAdminProduct(id);
+  const product = await getAdminProduct(id);
   return { title: product ? `Edit ${product.name}` : "Edit Product" };
 }
 
 export default async function EditProductPage({ params }: Props) {
   const { id } = await params;
-  const product = getAdminProduct(id);
+  const [product, categories, staff] = await Promise.all([
+    getAdminProduct(id),
+    getAdminCategories(),
+    getStaffIdentity(),
+  ]);
   if (!product) notFound();
 
   return (
@@ -54,7 +55,7 @@ export default async function EditProductPage({ params }: Props) {
       />
 
       <main className="flex-1 px-4 py-8 sm:px-8">
-        <ProductEditForm product={product} />
+        <ProductEditForm product={product} categories={categories} />
       </main>
     </>
   );

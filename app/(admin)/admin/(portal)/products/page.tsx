@@ -3,14 +3,17 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import ProductsTable from "@/app/_components/admin/ProductsTable";
-import { adminProducts } from "@/lib/adminProducts";
+import { getAdminProducts } from "@/lib/adminProducts";
+import { getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Products" };
 
-// TODO: replace with the signed-in staff member
-const staff = { name: "Maria Garcia", role: "Store Manager" };
+export default async function AdminProductsPage() {
+  const [rows, staff] = await Promise.all([
+    getAdminProducts(),
+    getStaffIdentity(),
+  ]);
 
-export default function AdminProductsPage() {
   return (
     <>
       <AdminTopbar
@@ -40,7 +43,7 @@ export default function AdminProductsPage() {
           </Link>
         </div>
 
-        <ProductsTable rows={adminProducts} />
+        <ProductsTable rows={rows} />
       </main>
     </>
   );

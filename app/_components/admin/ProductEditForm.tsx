@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, ImageIcon, Plus, Trash2, X } from "lucide-react";
 import Toggle from "@/app/_components/admin/Toggle";
-import { adminCategories, type AdminProduct } from "@/lib/adminProducts";
+import type { AdminProduct } from "@/lib/adminProducts";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED = ["image/png", "image/jpeg"];
 
-type Img = { id: string; swatch?: string; src?: string };
+type Img = { id: string; src?: string };
 type Errors = { name?: string; category?: string; price?: string; image?: string };
 
 const inputCls =
@@ -70,7 +70,13 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-export default function ProductEditForm({ product }: { product: AdminProduct }) {
+export default function ProductEditForm({
+  product,
+  categories,
+}: {
+  product: AdminProduct;
+  categories: string[];
+}) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -86,7 +92,7 @@ export default function ProductEditForm({ product }: { product: AdminProduct }) 
   const [featured, setFeatured] = useState(product.featured);
   const [visible, setVisible] = useState(product.visible);
   const [images, setImages] = useState<Img[]>(
-    product.images.map((swatch, i) => ({ id: `seed-${i}`, swatch })),
+    product.images.map((src, i) => ({ id: `seed-${i}`, src })),
   );
   const [errors, setErrors] = useState<Errors>({});
   const [saved, setSaved] = useState(false);
@@ -241,7 +247,7 @@ export default function ProductEditForm({ product }: { product: AdminProduct }) 
                     className={`${inputCls} cursor-pointer appearance-none pr-10`}
                   >
                     <option value="">Select a category</option>
-                    {adminCategories.map((c) => (
+                    {categories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -334,9 +340,7 @@ export default function ProductEditForm({ product }: { product: AdminProduct }) 
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={img.src} alt="" className="size-full object-cover" />
                       ) : (
-                        <span
-                          className={`size-6 rounded-[4px] border border-black/5 ${img.swatch}`}
-                        />
+                        <span className="size-6 rounded-sm border border-black/5 bg-paper" />
                       )}
                     </button>
                     <button

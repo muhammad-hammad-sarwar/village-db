@@ -71,6 +71,9 @@ async function CategoryHeader({
   const { category } = await params;
   const content = categoryPages[category];
   if (!content) notFound();
+  // Not every category has a dedicated hero illustration yet (see
+  // categoryHeroArt). Guard so a missing one degrades to an empty hero
+  // panel instead of crashing the page with "Element type is undefined".
   const HeroArt = categoryHeroArt[category];
 
   return (
@@ -88,7 +91,7 @@ async function CategoryHeader({
           title={content.title}
           description={content.intro}
           note={content.note}
-          art={<HeroArt />}
+          art={HeroArt ? <HeroArt /> : null}
         />
       </div>
     </>

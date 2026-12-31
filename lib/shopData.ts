@@ -52,14 +52,6 @@ function categoryValueFromSlug(slug: string): string {
   );
 }
 
-/** Inverse of ProductCard's product slugification: slug → product name. */
-function productNameFromSlug(slug: string): string {
-  return slug
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 /**
  * Looks up one active product by its URL slugs (category + kebab-cased
  * product name), the exact scheme ProductCard uses for product links.

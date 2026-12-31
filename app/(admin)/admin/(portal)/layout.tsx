@@ -6,8 +6,10 @@ export const metadata: Metadata = {
 };
 
 // The portal is session-gated (staff role claim), so its pages read
-// cookies()/Supabase outside <Suspense> and must not build a PPR shell.
-export const ppr = false;
+// cookies()/Supabase outside <Suspense>. `instant = false` (Next 16's
+// successor to `ppr = false`) lets the whole portal block on the server
+// instead of being forced to produce a static PPR shell at build time.
+export const instant = false;
 
 export default function PortalLayout({
   children,
