@@ -2,17 +2,20 @@ import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import OrdersTable from "@/app/_components/admin/OrdersTable";
 import StatCard from "@/app/_components/admin/StatCard";
-import { adminOrders, type PickupOrderStatus } from "@/lib/adminOrders";
+import { type PickupOrderStatus } from "@/lib/adminOrders";
+import { getAdminOrders, getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Pickup Orders" };
 
-// TODO: replace with the signed-in staff member
-const staff = { name: "Maria Garcia", role: "Store Manager" };
+export default async function AdminOrdersPage() {
+  const [orders, staff] = await Promise.all([
+    getAdminOrders(),
+    getStaffIdentity(),
+  ]);
 
-const count = (status: PickupOrderStatus) =>
-  adminOrders.filter((o) => o.status === status).length;
+  const count = (status: PickupOrderStatus) =>
+    orders.filter((o) => o.status === status).length;
 
-export default function AdminOrdersPage() {
   return (
     <>
       <AdminTopbar
@@ -37,7 +40,11 @@ export default function AdminOrdersPage() {
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
         >
           <StatCard label="New Orders" value={count("New")} note="Awaiting review" />
-          <StatCard label="Under Review" value={count("Under Review")} note="Checking availability" />
+          <StatCard
+            label="Under Review"
+            value={count("Under Review")}
+            note="Checking availability"
+          />
           <StatCard
             label="Awaiting Response"
             value={count("Awaiting Response")}
@@ -45,10 +52,14 @@ export default function AdminOrdersPage() {
             alert
           />
           <StatCard label="Preparing" value={count("Preparing")} note="In progress" />
-          <StatCard label="Ready for Pickup" value={count("Ready for Pickup")} note="Awaiting collection" />
+          <StatCard
+            label="Ready for Pickup"
+            value={count("Ready for Pickup")}
+            note="Awaiting collection"
+          />
         </section>
 
-        <OrdersTable rows={adminOrders} />
+        <OrdersTable rows={orders} />
       </main>
     </>
   );

@@ -8,7 +8,6 @@ import {
   Heart,
   LayoutGrid,
   LogOut,
-  MessageSquare,
   Settings,
   Tag,
   Users,
@@ -20,36 +19,55 @@ type NavItem = {
   label: string;
   href: string;
   icon: LucideIcon;
-  /** TODO: replace with live counts from Supabase */
-  badge?: number;
+  badge?: number | null;
 };
 
-const sections: { title: string; items: NavItem[] }[] = [
-  {
-    title: "Main",
-    items: [
-      { label: "Overview", href: "/admin/dashboard", icon: LayoutGrid },
-      { label: "Pickup Orders", href: "/admin/orders", icon: ClipboardList, badge: 4 },
-      { label: "Products", href: "/admin/products", icon: Tag },
-      { label: "Customer Requests", href: "/admin/requests", icon: Heart, badge: 7 },
-      { label: "Customers", href: "/admin/customers", icon: Users },
-    ],
-  },
-  {
-    title: "Communication",
-    items: [
-      { label: "Messages", href: "/admin/messages", icon: MessageSquare, badge: 3 },
-    ],
-  },
-  {
-    title: "System",
-    items: [{ label: "Settings", href: "/admin/settings", icon: Settings }],
-  },
-];
+type Props = {
+  /** Open orders count (pending through ready_for_pickup). 0 hides the badge. */
+  ordersCount?: number | null;
+  /** New (submitted) customer product requests. 0 hides the badge. */
+  requestsCount?: number | null;
+};
 
-export default function AdminSidebar() {
+export default function AdminSidebar({
+  ordersCount,
+  requestsCount,
+}: Props) {
   const pathname = usePathname();
   const router = useRouter();
+
+  const sections: { title: string; items: NavItem[] }[] = [
+    {
+      title: "Main",
+      items: [
+        { label: "Overview", href: "/admin/dashboard", icon: LayoutGrid },
+        {
+          label: "Pickup Orders",
+          href: "/admin/orders",
+          icon: ClipboardList,
+          badge: ordersCount,
+        },
+        { label: "Products", href: "/admin/products", icon: Tag },
+        {
+          label: "Customer Requests",
+          href: "/admin/requests",
+          icon: Heart,
+          badge: requestsCount,
+        },
+        { label: "Customers", href: "/admin/customers", icon: Users },
+      ],
+    },
+    // "Communication" section disabled: there is no /admin/messages route
+    // yet. Re-enable (and restore the MessageSquare import) when it exists.
+    // {
+    //   title: "Communication",
+    //   items: [{ label: "Messages", href: "/admin/messages", icon: MessageSquare }],
+    // },
+    {
+      title: "System",
+      items: [{ label: "Settings", href: "/admin/settings", icon: Settings }],
+    },
+  ];
 
   async function signOut() {
     await createClient().auth.signOut();

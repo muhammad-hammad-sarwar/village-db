@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { getProductSeo } from "@/lib/products";
-import { fetchProductById, fetchSimilarProducts } from "@/lib/shopData";
+import { getProductSeo } from "@/lib/productMeta";
+import { fetchProductBySlugs, fetchRelatedForProduct } from "@/lib/shopData";
 import ProductContent from "./ProductContent";
 import ProductStructuredData from "./ProductStructuredData";
 
@@ -12,15 +11,11 @@ interface PageProps {
   params: Promise<{ category: string; product: string }>;
 }
 
-// Cache Components needs one sample route at build time; every other product
-// renders on demand from the database.
-export function generateStaticParams() {
-  return [{ category: "chocolates", product: "kit-kat-bar-1-5-oz" }];
-}
-
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
   const { category, product } = await params;
-  const foundProduct = await fetchProductById(product);
+  const foundProduct = await fetchProductBySlugs(category, product);
 
   if (!foundProduct) {
     return {
@@ -44,36 +39,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title: `${seo.title} | Village DB Food Mart`,
       description: seo.description,
       url,
-      images: hero ? [{ url: new URL(hero.src, SITE_URL).toString(), alt: hero.alt }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: seo.title,
-      description: seo.description,
-      images: hero ? [new URL(hero.src, SITE_URL).toString()] : undefined,
+      images: hero
+        ? [{ url: new URL(hero.src, SITE_URL).toString(), alt: hero.alt }]
+        : undefined,
     },
   };
 }
 
-export default function ProductPage({ params }: PageProps) {
-  return (
-    <Suspense
-      fallback={<div className="container-page py-10 text-muted">Loading product…</div>}
-    >
-      <ProductSection params={params} />
-    </Suspense>
-  );
-}
-
-async function ProductSection({ params }: PageProps) {
+export default async function ProductPage({ params }: PageProps) {
   const { category, product } = await params;
-  const foundProduct = await fetchProductById(product);
+  const foundProduct = await fetchProductBySlugs(category, product);
 
   if (!foundProduct) {
     notFound();
   }
 
-  const related = await fetchSimilarProducts(foundProduct);
+  const related = await fetchRelatedForProduct(foundProduct, 4);
 
   return (
     <>

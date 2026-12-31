@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useAppDispatch } from "@/lib/redux/hooks";
-import { hydrateCart } from "./cartSlice";
+import { hydrateCart, markCartHydrated } from "./cartSlice";
 import {
   loadCartFromStorage,
   createCartPersistenceListener,
@@ -18,6 +18,9 @@ export default function CartInitializer() {
     if (savedItems.length > 0) {
       dispatch(hydrateCart(savedItems));
     }
+    // Always mark hydration complete so the badge loading state ends
+    // even when there are no saved items
+    dispatch(markCartHydrated());
 
     // Set up persistence listener for future changes
     const unsubscribe = createCartPersistenceListener(store);

@@ -2,7 +2,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import Hero, { HeroMedia, Eyebrow } from "../../_components/common/Hero";
-import { Metadata } from "next";
 
 const categories = [
   {
@@ -148,7 +147,7 @@ export default function BulkOrdersPage() {
     );
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     // Connect this handler to your bulk-order API.
@@ -486,8 +485,8 @@ export default function BulkOrdersPage() {
                 </button>
 
                 <p className="mt-4 text-xs leading-relaxed text-muted">
-                  Not sure of the exact product name? Describe what you're
-                  looking for in the additional details below.
+                  Not sure of the exact product name? Describe what
+                  you&apos;re looking for in the additional details below.
                 </p>
               </FormSection>
 

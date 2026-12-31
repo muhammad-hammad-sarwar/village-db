@@ -76,12 +76,10 @@ export default function ConfirmationClient() {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    // No reference to load: the not-found view below is rendered from the
+    // derived value, so there is no state to set here.
+    if (!ref) return;
     let active = true;
-
-    if (!ref) {
-      setState({ status: "not-found" });
-      return;
-    }
 
     async function load() {
       const supabase = createClient();
@@ -148,6 +146,26 @@ export default function ConfirmationClient() {
     };
   }, [ref, reloadKey]);
 
+  if (!ref || state.status === "not-found") {
+    return (
+      <div className="mx-auto max-w-4xl">
+        <div className="rounded-card border border-line bg-white p-10 text-center shadow-card">
+          <span className="mx-auto grid size-14 place-items-center rounded-full bg-blush text-maroon">
+            <SearchXIcon className="size-7" />
+          </span>
+          <h2 className="mt-5 font-slab text-2xl font-medium text-forest-deep">
+            Order not found
+          </h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            We couldn&rsquo;t find that order reference. It may have expired, or
+            it may belong to a different account.
+          </p>
+          <NavLinks />
+        </div>
+      </div>
+    );
+  }
+
   if (state.status === "loading") {
     return (
       <div className="mx-auto max-w-4xl">
@@ -185,26 +203,6 @@ export default function ConfirmationClient() {
     );
   }
 
-  if (state.status === "not-found") {
-    return (
-      <div className="mx-auto max-w-4xl">
-        <div className="rounded-card border border-line bg-white p-10 text-center shadow-card">
-          <span className="mx-auto grid size-14 place-items-center rounded-full bg-blush text-maroon">
-            <SearchXIcon className="size-7" />
-          </span>
-          <h2 className="mt-5 font-slab text-2xl font-medium text-forest-deep">
-            Order not found
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-            We couldn&rsquo;t find that order reference. It may have expired, or
-            it may belong to a different account.
-          </p>
-          <NavLinks />
-        </div>
-      </div>
-    );
-  }
-
   const { order } = state;
 
   return (
@@ -224,11 +222,15 @@ export default function ConfirmationClient() {
           >
             Product availability is reviewed by our team after an order is
             submitted. If an item is unavailable, we&rsquo;ll contact you to
-            discuss the available options, such as removing the item or
-            choosing a suitable replacement.
+            discuss the available options, such as removing the item or choosing
+            a suitable replacement.
           </NoteCard>
 
-          <NoteCard tone="info" icon={ShieldCheck} title="Store Pickup & Payment">
+          <NoteCard
+            tone="info"
+            icon={ShieldCheck}
+            title="Store Pickup & Payment"
+          >
             This order is for store pickup. No online payment was collected —
             our team will confirm the pickup details and payment arrangements
             when reviewing your order.

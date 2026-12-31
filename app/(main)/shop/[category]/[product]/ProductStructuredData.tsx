@@ -1,5 +1,5 @@
 import type { Product } from "@/types/product";
-import { getProductSeo } from "@/lib/products";
+import { getProductSeo } from "@/lib/productMeta";
 
 interface ProductStructuredDataProps {
   product: Product;

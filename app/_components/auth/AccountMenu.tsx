@@ -26,6 +26,15 @@ const UserIcon = () => (
   </svg>
 );
 
+function accountHref(user: User) {
+  const role = user.app_metadata?.role;
+  // Mirrors STAFF_ROLES in proxy.ts: staff/admin/owner land in the admin
+  // portal; everyone else in the customer dashboard.
+  return role === "staff" || role === "admin" || role === "owner"
+    ? "/admin/dashboard"
+    : "/dashboard";
+}
+
 function displayName(user: User) {
   const name = user.user_metadata?.full_name;
   if (typeof name === "string" && name.trim()) return name.trim();
@@ -131,7 +140,7 @@ export default function AccountMenu() {
             <p className="truncate text-sm font-semibold text-forest-deep">{displayName(user)}</p>
           </div>
           <Link
-            href="/dashboard"
+            href={accountHref(user)}
             role="menuitem"
             className="mt-2 block rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-cream"
           >

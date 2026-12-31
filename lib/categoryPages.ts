@@ -7,11 +7,7 @@ import type { ProductCatalogProps } from "@/app/_components/shop/ProductCatalog"
  */
 export type CategoryCatalogConfig = Omit<
   ProductCatalogProps,
-  | "products"
-  | "totalCount"
-  | "allCount"
-  | "safePage"
-  | "optionCounts"
+  "products" | "totalCount" | "allCount" | "safePage" | "optionCounts"
 >;
 
 export interface CategoryPageContent {
@@ -288,6 +284,9 @@ export const categoryPages: Record<string, CategoryPageContent> = {
           title: "Category",
           showCount: true,
           options: [
+            "Fresh Meals",
+            "Milkshakes",
+            "Smoothies",
             "Fresh Beef",
             "Fresh Chicken",
             "Fresh Lamb & Mutton",

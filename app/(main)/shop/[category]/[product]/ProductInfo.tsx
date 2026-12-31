@@ -3,10 +3,11 @@
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import Link from "next/link";
 import type { Product } from "@/types/product";
-import { getPackLabel } from "@/lib/products";
+import { getPackLabel } from "@/lib/productMeta";
 import { addToCart, incrementQuantity, decrementQuantity } from "@/features/cart/cartSlice";
 import { selectCartItemQuantity } from "@/features/cart/cartSelectors";
 import { Icon } from "@/app/_components/product/Icon";
+import WishlistHeart from "@/app/_components/wishlist/WishlistHeart";
 
 interface ProductInfoProps {
   product: Product;
@@ -16,28 +17,6 @@ const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
-
-function FulfilmentCard({
-  icon,
-  title,
-  text,
-}: {
-  icon: "bag" | "truck";
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="flex gap-3 rounded-card border border-line bg-white p-4">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-cream text-forest-soft">
-        <Icon name={icon} className="h-4 w-4" />
-      </span>
-      <div>
-        <h3 className="text-[13px] font-semibold text-forest-deep">{title}</h3>
-        <p className="mt-1 text-xs leading-relaxed text-muted">{text}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function ProductInfo({ product }: ProductInfoProps) {
   const dispatch = useAppDispatch();
@@ -115,10 +94,15 @@ export default function ProductInfo({ product }: ProductInfoProps) {
           <Icon name="cart" className="h-[18px] w-[18px]" />
           {quantityInCart > 0 ? "Update Cart" : "Add to Cart"}
         </button>
+        <WishlistHeart
+          productId={product.id}
+          productName={product.name}
+          variant="pill"
+        />
       </div>
 
       <p className="mt-3 text-xs italic text-muted">
-        Order online and pay when you collect or receive your order.
+        Order online, then pick up in store and pay at pickup.
       </p>
 
       <div className="mt-5 flex items-center gap-2.5 rounded-control bg-cream px-4 py-3 text-xs text-ink">
@@ -126,20 +110,20 @@ export default function ProductInfo({ product }: ProductInfoProps) {
         Product availability is confirmed by our team after ordering.
       </div>
 
-      <h2 className="mt-8 font-slab text-base font-semibold text-forest-deep">
-        How Would You Like to Receive Your Order?
-      </h2>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <FulfilmentCard
-          icon="bag"
-          title="Store Pickup"
-          text="Choose store pickup and collect your order when our team confirms it's ready."
-        />
-        <FulfilmentCard
-          icon="truck"
-          title="Local Delivery"
-          text="Prefer to stay home? Choose local delivery if your address is within our delivery area."
-        />
+      <div className="mt-8 flex gap-3 rounded-card border border-line bg-white p-4">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-cream text-forest-soft">
+          <Icon name="bag" className="h-4 w-4" />
+        </span>
+        <div>
+          <h2 className="text-[13px] font-semibold text-forest-deep">
+            Store Pickup Only
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Collect your order at the store when our team confirms
+            it&apos;s ready. Payment is made in store at pickup — we
+            don&apos;t offer home delivery.
+          </p>
+        </div>
       </div>
 
       <div className="mt-6 rounded-card bg-cream p-6">
