@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   ClipboardCheck,
@@ -19,6 +18,7 @@ import {
   type ActivityType,
   type AdminCustomer,
 } from "@/lib/adminCustomers";
+import { formatPhoneNumber } from "@/lib/phone";
 
 const PAGE_SIZE = 6;
 
@@ -97,7 +97,10 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
   const current = Math.min(page, totalPages);
   const start = (current - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
-  const selected = initial.find((c) => c.id === selectedId) ?? null;
+  const selected =
+    filtered.find((customer) => customer.id === selectedId) ??
+    filtered[0] ??
+    null;
 
   const reset =
     <T,>(setter: (value: T) => void) =>
@@ -183,7 +186,7 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                     key={c.id}
                     onClick={() => setSelectedId(c.id)}
                     className={`cursor-pointer transition hover:bg-paper ${
-                      c.id === selectedId ? "bg-cream/60" : ""
+                      c.id === selected?.id ? "bg-cream/60" : ""
                     }`}
                   >
                     <td className="px-5 py-4">
@@ -195,7 +198,9 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-ink">{c.phone}</td>
+                    <td className="whitespace-nowrap px-5 py-4 text-ink">
+                      {formatPhoneNumber(c.phone) || "—"}
+                    </td>
                     <td className="whitespace-nowrap px-5 py-4 text-ink">
                       {dateFmt.format(new Date(c.registered))}
                     </td>
@@ -235,12 +240,12 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                   <h2 className="mt-4 font-slab text-lg font-semibold text-forest-deep">
                     {selected.name}
                   </h2>
-                  <p className="mt-1 text-xs text-muted">{selected.email}</p>
+                  <p className="mt-1 text-xs text-muted">{selected.email || "—"}</p>
                 </div>
 
                 <dl className="mt-6 border-t border-line pt-4 text-[13px]">
                   {[
-                    ["Phone", selected.phone],
+                    ["Phone", formatPhoneNumber(selected.phone) || "—"],
                     ["Registered", dateFmt.format(new Date(selected.registered))],
                     ["Total Orders", String(selected.orders)],
                     ["Wishlist Items", String(selected.wishlist)],
@@ -253,13 +258,6 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                   ))}
                 </dl>
 
-                <Link
-                  href={`/admin/messages?customer=${selected.id}`}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-control bg-forest-deep py-3.5 text-sm font-semibold text-white transition hover:bg-forest"
-                >
-                  <MessageSquare className="size-4" aria-hidden="true" />
-                  Open Communication
-                </Link>
               </section>
 
               <section className="overflow-hidden rounded-card border border-line bg-white shadow-card">
