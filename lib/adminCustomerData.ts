@@ -4,6 +4,13 @@ import type {
   CustomerActivity,
 } from "@/lib/adminCustomers";
 
+export class AdminCustomerDataError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AdminCustomerDataError";
+  }
+}
+
 function relativeTime(value: string) {
   const timestamp = Date.parse(value);
   if (!Number.isFinite(timestamp)) return "Recently";
@@ -51,7 +58,7 @@ export async function getAdminCustomers(): Promise<AdminCustomer[]> {
     wishlistsRes.error && `wishlists: ${wishlistsRes.error.message}`,
   ].filter((message): message is string => Boolean(message));
   if (failures.length > 0) {
-    throw new Error(
+    throw new AdminCustomerDataError(
       `Couldn't load admin customer data (${failures.join("; ")}).`,
     );
   }
