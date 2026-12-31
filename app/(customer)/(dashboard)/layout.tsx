@@ -1,6 +1,14 @@
 import { Suspense } from "react";
 import Sidebar, { SidebarFallback } from "../_components/Sidebar";
 
+// The customer area is session-gated: every page under this layout reads the
+// user's Supabase session (`cookies()` → RLS-scoped queries for their
+// orders/wishlist/profile), so a static PPR shell would be per-user and
+// wrong. `instant = false` (Next 16's successor to `ppr = false`) lets the
+// whole area block on the server instead of prerendering at build time —
+// same pattern as the admin portal layout.
+export const instant = false;
+
 export default function DashboardLayout({
   children,
 }: {
