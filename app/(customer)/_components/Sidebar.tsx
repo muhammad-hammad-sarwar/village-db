@@ -3,21 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SignOutButton from "@/app/_components/auth/SignOutButton";
-import {
-  LayoutGrid,
-  ShoppingBag,
-  MessageSquare,
-  Heart,
-  User,
-  LogOut,
-} from "lucide-react";
+import { LayoutGrid, ShoppingBag, Heart, User, LogOut } from "lucide-react";
 import Logo from "./auth/Logo";
 import SessionUserCard from "./SessionUserCard";
 
 const nav = [
   { label: "Overview", href: "/dashboard", icon: LayoutGrid },
   { label: "My Orders", href: "/orders", icon: ShoppingBag },
-  { label: "Messages & Updates", href: "/messages", icon: MessageSquare },
+  // { label: "Messages & Updates", href: "/messages", icon: MessageSquare },
   { label: "My Wishlist", href: "/wishlist", icon: Heart },
   { label: "My Profile", href: "/profile", icon: User },
 ];

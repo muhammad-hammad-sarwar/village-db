@@ -22,8 +22,6 @@ import {
   parseSortFromParams,
 } from "@/lib/urlParams";
 
-// export const dynamicParams = false;
-
 export function generateStaticParams() {
   return Object.keys(categoryPages).map((category) => ({ category }));
 }

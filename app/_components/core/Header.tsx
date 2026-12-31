@@ -25,12 +25,12 @@ type NavItem = {
 
 const SHOP_CATEGORIES: NavMenuItem[] = [
   { label: "Snacks & Candy", href: "/shop/snacks-candy" },
-  { label: "Chocolates", href: "/shop/chocolates" },
+  { label: "Chocolates", href: "/shop?category=Chocolates" },
   { label: "Groceries", href: "/shop/groceries" },
   { label: "Personal Care", href: "/shop/personal-care" },
   { label: "Baby Essentials", href: "/shop/baby-essentials" },
-  { label: "Fresh Food", href: "/shop/fresh-food" },
-  { label: "Drinks", href: "/shop/drinks" },
+  { label: "Fresh Food", href: "/shop?category=Fresh Food" },
+  { label: "Drinks", href: "/shop?category=Drinks" },
 ];
 
 const SNACKS_SUBCATEGORIES = [
@@ -158,6 +158,8 @@ function HeaderView({ pathname }: { pathname: string | null }) {
   const activeHref = pathname ? getActiveHref(pathname, NAV_ITEMS) : null;
   const bulkActive = pathname ? isActivePath(pathname, BULK_HREF) : false;
   const [menuOpen, setMenuOpen] = useState(false);
+  // Which desktop nav item's hover menu is open (by its href).
+  const [openNavMenu, setOpenNavMenu] = useState<string | null>(null);
   const cartCount = useAppSelector(selectCartTotalQuantity);
   // The client Redux store outlives navigations, but the server always
   // re-renders with a fresh store — so read the hydration flag with a false
@@ -169,13 +171,15 @@ function HeaderView({ pathname }: { pathname: string | null }) {
     () => false,
   );
 
-  // Close the drawer whenever the route changes — done during render (React's
-  // "store information from previous renders" pattern) instead of in an
-  // effect, so navigation never causes an extra commit.
+  // Close the drawer + any open nav menu whenever the route changes — done
+  // during render (React's "store information from previous renders"
+  // pattern) instead of in an effect, so navigation never causes an extra
+  // commit.
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setMenuOpen(false);
+    setOpenNavMenu(null);
   }
 
   // Lock body scroll + close on Escape while the drawer is open
@@ -310,9 +314,26 @@ function HeaderView({ pathname }: { pathname: string | null }) {
             {NAV_ITEMS.map(({ label, href, hasMenu, menu }) => {
               const active = href === activeHref;
               return (
-                <li key={href} className="group relative">
+                <li
+                  key={href}
+                  className="group relative"
+                  onMouseEnter={() => setOpenNavMenu(href)}
+                  onMouseLeave={() => setOpenNavMenu(null)}
+                  onFocus={() => setOpenNavMenu(href)}
+                  onBlur={(e) => {
+                    // Close only when focus leaves this item entirely
+                    // (not when moving between its links).
+                    if (e.currentTarget.contains(e.relatedTarget as Node))
+                      return;
+                    setOpenNavMenu(null);
+                  }}
+                >
                   <Link
                     href={href}
+                    // Subcategory-style links (e.g. /shop/snacks-candy?subcategory=…)
+                    // keep the same pathname, so the route-change reset below
+                    // can't catch them — close on click instead.
+                    onClick={() => setOpenNavMenu(null)}
                     aria-current={active ? "page" : undefined}
                     className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium leading-[22px] transition-colors hover:bg-cream/60 ${
                       active ? "text-forest" : "text-ink"
@@ -320,7 +341,13 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                   >
                     {label}
                     {hasMenu && (
-                      <ChevronDown className="w-2.5 opacity-60 transition-transform duration-150 group-hover:rotate-180" />
+                      <ChevronDown
+                        className={`w-2.5 opacity-60 transition-transform duration-150 ${
+                          openNavMenu === href
+                            ? "rotate-180"
+                            : "group-hover:rotate-180"
+                        }`}
+                      />
                     )}
 
                     {active && (
@@ -329,7 +356,13 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                   </Link>
 
                   {menu && (
-                    <div className="invisible absolute left-0 top-full z-40 translate-y-1 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                    <div
+                      className={`absolute left-0 top-full z-40 transition-all duration-150 ${
+                        openNavMenu === href
+                          ? "visible translate-y-0 opacity-100"
+                          : "pointer-events-none invisible translate-y-1 opacity-0"
+                      }`}
+                    >
                       <ul
                         role="menu"
                         className="min-w-[190px] rounded-card border border-line bg-white p-2 shadow-card"
@@ -338,6 +371,7 @@ function HeaderView({ pathname }: { pathname: string | null }) {
                           <li key={item.href}>
                             <Link
                               href={item.href}
+                              onClick={() => setOpenNavMenu(null)}
                               role="menuitem"
                               className="block rounded-lg px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-cream"
                             >

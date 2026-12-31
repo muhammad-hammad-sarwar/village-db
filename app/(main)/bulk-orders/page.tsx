@@ -9,35 +9,35 @@ const categories = [
     description: "Chocolates, chips, candies, biscuits and packaged snacks.",
     color: "bg-[#F5E3B8]",
     type: "snacks",
-    href: "/shop?category=snacks",
+    href: "/shop/snacks-candy",
   },
   {
     title: "Groceries",
     description: "Everyday grocery products and packaged foods.",
     color: "bg-[#E8D8B8]",
     type: "groceries",
-    href: "/shop?category=groceries",
+    href: "/shop/groceries",
   },
   {
     title: "Personal Care",
     description: "Bar soaps, hand washes and personal care essentials.",
     color: "bg-[#DCE8D3]",
     type: "personal",
-    href: "/shop?category=personal-care",
+    href: "/shop/personal-care",
   },
   {
     title: "Baby Essentials",
     description: "Children's diapers and related everyday essentials.",
     color: "bg-[#F2D9CA]",
     type: "baby",
-    href: "/shop?category=baby-essentials",
+    href: "/shop/baby-essentials",
   },
   {
     title: "Fresh Deli",
     description: "Sandwiches and prepared food selections.",
     color: "bg-[#E9D8B6]",
     type: "deli",
-    href: "/shop?category=fresh-deli",
+    href: "/shop/fresh-deli",
   },
   {
     title: "Drinks & Beverages",
@@ -485,8 +485,8 @@ export default function BulkOrdersPage() {
                 </button>
 
                 <p className="mt-4 text-xs leading-relaxed text-muted">
-                  Not sure of the exact product name? Describe what
-                  you&apos;re looking for in the additional details below.
+                  Not sure of the exact product name? Describe what you&apos;re
+                  looking for in the additional details below.
                 </p>
               </FormSection>
 
