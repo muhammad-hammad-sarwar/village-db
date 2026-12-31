@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ClipboardCheck,
   ClipboardList,
@@ -62,12 +62,69 @@ function Avatar({ customer, size }: { customer: AdminCustomer; size: "sm" | "lg"
   );
 }
 
-export default function CustomersManager({ initial }: { initial: AdminCustomer[] }) {
+export default function CustomersManager() {
+  const [initial, setInitial] = useState<AdminCustomer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState("all");
   const [sort, setSort] = useState("recent");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(initial[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCustomers() {
+      setLoading(true);
+      setLoadError("");
+
+      try {
+        const response = await fetch("/api/admin/customers", {
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new Error(
+            response.status === 401 || response.status === 403
+              ? "Your staff session is no longer authorized. Sign in again."
+              : "Couldn't load customer data. Please try again.",
+          );
+        }
+
+        const payload: unknown = await response.json();
+        if (
+          typeof payload !== "object" ||
+          payload === null ||
+          !("customers" in payload) ||
+          !Array.isArray(payload.customers)
+        ) {
+          throw new Error("The customer service returned an invalid response.");
+        }
+
+        const customers = payload.customers as AdminCustomer[];
+        if (active) {
+          setInitial(customers);
+          setSelectedId((currentId) => currentId || customers[0]?.id || "");
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Couldn't load customer data. Please try again.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadCustomers();
+    return () => {
+      active = false;
+    };
+  }, [retryCount]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -111,16 +168,36 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
 
   return (
     <>
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-maroon/30 bg-blush/60 px-4 py-3 text-sm text-maroon-deep"
+        >
+          <p>{loadError}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((count) => count + 1)}
+            className="rounded-control border border-maroon/30 px-3 py-1.5 text-xs font-semibold transition hover:bg-white"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <section aria-label="Customer statistics" className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total Customers" value={initial.length} note="Registered accounts" />
+        <StatCard
+          label="Total Customers"
+          value={loading ? "…" : initial.length}
+          note="Registered accounts"
+        />
         <StatCard
           label="Recently Registered"
-          value={initial.filter(isRecentCustomer).length}
+          value={loading ? "…" : initial.filter(isRecentCustomer).length}
           note="Last 30 days"
         />
         <StatCard
           label="Active Customers"
-          value={initial.filter(isActiveCustomer).length}
+          value={loading ? "…" : initial.filter(isActiveCustomer).length}
           note="Ordered in last 60 days"
         />
       </section>
@@ -176,7 +253,11 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                 {visible.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-5 py-12 text-center text-muted">
-                      No customers match your filters.
+                      {loading
+                        ? "Loading customers…"
+                        : loadError
+                          ? "Customer data is unavailable."
+                          : "No customers match your filters."}
                     </td>
                   </tr>
                 )}
@@ -297,7 +378,11 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
             </>
           ) : (
             <section className="rounded-card border border-line bg-white p-8 text-center text-sm text-muted shadow-card">
-              Select a customer to see their profile.
+              {loading
+                ? "Loading customer profiles…"
+                : loadError
+                  ? "Customer profiles are unavailable."
+                  : "Select a customer to see their profile."}
             </section>
           )}
         </div>

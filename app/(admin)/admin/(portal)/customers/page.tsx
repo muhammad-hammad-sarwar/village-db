@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import CustomersManager from "@/app/_components/admin/CustomersManager";
-import { getAdminCustomers } from "@/lib/adminCustomerData";
 import { getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Customers" };
 
 export default async function AdminCustomersPage() {
-  const [staff, customers] = await Promise.all([
-    getStaffIdentity(),
-    getAdminCustomers(),
-  ]);
+  const staff = await getStaffIdentity();
   return (
     <>
       <AdminTopbar
@@ -30,7 +26,7 @@ export default async function AdminCustomersPage() {
           </p>
         </div>
 
-        <CustomersManager initial={customers} />
+        <CustomersManager />
       </main>
     </>
   );

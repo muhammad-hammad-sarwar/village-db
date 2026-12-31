@@ -96,6 +96,9 @@ for route protection). Two conventions that matter most here:
 - `lib/adminOrders.ts` + `lib/adminOrderDetails.ts` still export the UI
   status/label types and DB↔UI mappers (`dbStatusToUi`, `uiToDbStatus`,
   `dbReplyState`, `replyStateToDb`) shared by portal and dashboard.
+- Admin customer data is served by `app/api/admin/customers/route.ts`. The
+  handler checks the staff role and reads profiles, orders, requests, and
+  wishlist counts through the signed-in Supabase session and existing RLS.
 
 ## Known demo / placeholder areas (out of scope unless asked)
 
