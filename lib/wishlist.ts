@@ -21,12 +21,16 @@ export async function fetchMyWishlistItems(): Promise<WishlistItem[]> {
   if (error) throw new Error(error.message);
   // PostgREST returns embedded relations as arrays even for one-to-many
   // joins, so unwrap the first element (or null when the product no longer
-  // passes RLS and the embed is empty).
-  return (data ?? []).map((row) => ({
-    product_id: row.product_id,
-    created_at: row.created_at,
-    products: row.products?.[0] ?? null,
-  }));
+  // passes RLS and the embed is empty). Unavailable products are dropped
+  // entirely: the `products_select_active` policy hides `is_active = false`
+  // rows from customer reads, so their embed comes back empty.
+  return (data ?? [])
+    .map((row) => ({
+      product_id: row.product_id,
+      created_at: row.created_at,
+      products: row.products?.[0] ?? null,
+    }))
+    .filter((item) => item.products !== null);
 }
 
 /**
