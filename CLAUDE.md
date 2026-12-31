@@ -73,7 +73,8 @@ for route protection). Two conventions that matter most here:
 - **Auth conventions:** unauthenticated redirects preserve the destination
   via the `?next=` param (see `lib/authRedirect.ts` `destinationAfterAuth()`,
   which sanitizes to internal `/…` only; `app/auth/callback/route.ts`
-  exchanges the OAuth/code flow and honors it). Phone numbers are +92 E164
+  exchanges the OAuth/code flow and honors it). Customer phone numbers use
+  strict 10-digit US input and are stored as +1 E.164
   (`lib/phone.ts` `normalizePhone` / `isValidPhone`).
 - **Client-side route guard:** `app/_components/auth/RequireAuth.tsx`
   wraps sensitive forms — `getSession()` on mount + `SIGNED_OUT` listener,

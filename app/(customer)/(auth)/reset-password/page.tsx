@@ -13,6 +13,8 @@ export default function ResetPasswordPage() {
 
   async function onSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loading) return;
+    setError("");
     const data = new FormData(e.currentTarget);
     const password = String(data.get("password"));
     if (password !== data.get("confirm"))

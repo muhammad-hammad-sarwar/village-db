@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { createClient } from "@/lib/supabase/client";
 import Modal from "@/app/_components/ui/Modal";
+import { formatPhoneNumber } from "@/lib/phone";
 import FormField from "../auth/FormField";
 
 interface RequestProductModalProps {
@@ -41,11 +42,42 @@ export default function RequestProductModal({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    createClient().auth.getUser().then(({ data }) => {
+
+    async function loadContactDetails() {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.getUser();
       if (cancelled) return;
-      if (data.user?.email) setEmail(data.user.email);
-      if (data.user?.phone) setPhone(data.user.phone);
-    });
+      if (error || !data.user) {
+        setFormError(
+          "Couldn't load your account contact details. Please sign in again.",
+        );
+        return;
+      }
+
+      setEmail(data.user.email ?? "");
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("phone")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (cancelled) return;
+      if (profileError) {
+        setFormError("Couldn't load your account phone number. Please try again.");
+        return;
+      }
+      setPhone(
+        formatPhoneNumber(
+          profile?.phone ??
+            (typeof data.user.user_metadata?.phone === "string"
+              ? data.user.user_metadata.phone
+              : ""),
+        ) || null,
+      );
+      setFormError(null);
+    }
+
+    void loadContactDetails();
     return () => {
       cancelled = true;
     };
@@ -75,11 +107,6 @@ export default function RequestProductModal({
     setFormError(null);
     setSubmitting(true);
 
-    // Email/phone snapshots come from the signed-in account.
-    const { data } = await createClient().auth.getUser();
-    const accountEmail = data.user?.email ?? email;
-    const accountPhone = data.user?.phone ?? phone;
-
     const { error } = await createClient()
       .from("product_requests")
       .insert({
@@ -87,8 +114,8 @@ export default function RequestProductModal({
         description: description.trim(),
         // Column-granted fields; the DB trigger re-derives these from the
         // user's trusted claims server-side.
-        customer_email: accountEmail,
-        customer_phone: accountPhone,
+        customer_email: email,
+        customer_phone: phone,
       });
 
     setSubmitting(false);
