@@ -14,12 +14,17 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState("");
 
   async function send() {
+    if (loading) return;
     setLoading(true);
     setError("");
-    const supabase = createClient();
-        const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-    });
+    const redirect = new URL("/auth/callback", window.location.origin);
+    redirect.searchParams.set("next", "/reset-password");
+    const { error } = await createClient().auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      {
+        redirectTo: redirect.toString(),
+      },
+    );
     setLoading(false);
 
     if (error && error.status !== 400)

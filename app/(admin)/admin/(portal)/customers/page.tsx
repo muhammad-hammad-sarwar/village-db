@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import AdminTopbar from "@/app/_components/admin/AdminTopbar";
 import CustomersManager from "@/app/_components/admin/CustomersManager";
-import { adminCustomers } from "@/lib/adminCustomers";
 import { getStaffIdentity } from "@/lib/adminOrderData";
 
 export const metadata: Metadata = { title: "Customers" };
@@ -27,7 +26,7 @@ export default async function AdminCustomersPage() {
           </p>
         </div>
 
-        <CustomersManager initial={adminCustomers} />
+        <CustomersManager />
       </main>
     </>
   );

@@ -93,7 +93,8 @@ quantity: n }`); in-place `item.quantity += 1` mutates without changing the
 - **Auth conventions:** unauthenticated redirects preserve the destination
   via the `?next=` param (see `lib/authRedirect.ts` `destinationAfterAuth()`,
   which sanitizes to internal `/…` only; `app/auth/callback/route.ts`
-  exchanges the OAuth/code flow and honors it). Phone numbers are +92 E164
+  exchanges the OAuth/code flow and honors it). Customer phone numbers use
+  strict 10-digit US input and are stored as +1 E.164
   (`lib/phone.ts` `normalizePhone` / `isValidPhone`).
 - **Client-side route guard:** `app/_components/auth/RequireAuth.tsx`
   wraps sensitive forms — `getSession()` on mount + `SIGNED_OUT` listener,
@@ -118,6 +119,9 @@ quantity: n }`); in-place `item.quantity += 1` mutates without changing the
 - `lib/adminOrders.ts` + `lib/adminOrderDetails.ts` still export the UI
   status/label types and DB↔UI mappers (`dbStatusToUi`, `uiToDbStatus`,
   `dbReplyState`, `replyStateToDb`) shared by portal and dashboard.
+- Admin customer data is served by `app/api/admin/customers/route.ts`. The
+  handler checks the staff role and reads profiles, orders, requests, and
+  wishlist counts through the signed-in Supabase session and existing RLS.
 
 ## Known demo / placeholder areas (out of scope unless asked)
 

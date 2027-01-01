@@ -1,14 +1,25 @@
-const COUNTRY_CODE = "+92";
-const E164 = /^\+[1-9]\d{9,14}$/;
+const NANP_E164 = /^\+1\d{10}$/;
 
-export function normalizePhone(input: string) {
-  const cleaned = input.replace(/[^\d+]/g, "");
-  if (cleaned.startsWith("+")) return `+${cleaned.slice(1).replace(/\D/g, "")}`;
-  const digits = cleaned.replace(/\D/g, "");
-  if (digits.startsWith("00")) return `+${digits.slice(2)}`;
-  if (digits.startsWith("0")) return `${COUNTRY_CODE}${digits.slice(1)}`;
-  if (digits.startsWith(COUNTRY_CODE.slice(1)) && digits.length > 10) return `+${digits}`;
-  return `${COUNTRY_CODE}${digits}`;
+function usNationalDigits(input: string) {
+  const digits = input.replace(/\D/g, "");
+  return digits.length === 11 && digits.startsWith("1")
+    ? digits.slice(1)
+    : digits;
 }
 
-export const isValidPhone = (normalized: string) => E164.test(normalized);
+export function normalizePhone(input: string) {
+  const digits = usNationalDigits(input);
+  return digits.length === 10 ? `+1${digits}` : "";
+}
+
+export const isValidPhone = (normalized: string) =>
+  NANP_E164.test(normalized);
+
+export function formatPhoneNumber(input: string) {
+  const digits = usNationalDigits(input);
+  if (digits.length > 10) return input;
+  if (!digits) return "";
+  if (digits.length <= 3) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ClipboardCheck,
   ClipboardList,
@@ -19,6 +18,7 @@ import {
   type ActivityType,
   type AdminCustomer,
 } from "@/lib/adminCustomers";
+import { formatPhoneNumber } from "@/lib/phone";
 
 const PAGE_SIZE = 6;
 
@@ -62,12 +62,69 @@ function Avatar({ customer, size }: { customer: AdminCustomer; size: "sm" | "lg"
   );
 }
 
-export default function CustomersManager({ initial }: { initial: AdminCustomer[] }) {
+export default function CustomersManager() {
+  const [initial, setInitial] = useState<AdminCustomer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
   const [query, setQuery] = useState("");
   const [segment, setSegment] = useState("all");
   const [sort, setSort] = useState("recent");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(initial[0]?.id ?? "");
+  const [selectedId, setSelectedId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCustomers() {
+      setLoading(true);
+      setLoadError("");
+
+      try {
+        const response = await fetch("/api/admin/customers", {
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          throw new Error(
+            response.status === 401 || response.status === 403
+              ? "Your staff session is no longer authorized. Sign in again."
+              : "Couldn't load customer data. Please try again.",
+          );
+        }
+
+        const payload: unknown = await response.json();
+        if (
+          typeof payload !== "object" ||
+          payload === null ||
+          !("customers" in payload) ||
+          !Array.isArray(payload.customers)
+        ) {
+          throw new Error("The customer service returned an invalid response.");
+        }
+
+        const customers = payload.customers as AdminCustomer[];
+        if (active) {
+          setInitial(customers);
+          setSelectedId((currentId) => currentId || customers[0]?.id || "");
+        }
+      } catch (error) {
+        if (active) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Couldn't load customer data. Please try again.",
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void loadCustomers();
+    return () => {
+      active = false;
+    };
+  }, [retryCount]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -97,7 +154,10 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
   const current = Math.min(page, totalPages);
   const start = (current - 1) * PAGE_SIZE;
   const visible = filtered.slice(start, start + PAGE_SIZE);
-  const selected = initial.find((c) => c.id === selectedId) ?? null;
+  const selected =
+    filtered.find((customer) => customer.id === selectedId) ??
+    filtered[0] ??
+    null;
 
   const reset =
     <T,>(setter: (value: T) => void) =>
@@ -108,16 +168,36 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
 
   return (
     <>
+      {loadError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-maroon/30 bg-blush/60 px-4 py-3 text-sm text-maroon-deep"
+        >
+          <p>{loadError}</p>
+          <button
+            type="button"
+            onClick={() => setRetryCount((count) => count + 1)}
+            className="rounded-control border border-maroon/30 px-3 py-1.5 text-xs font-semibold transition hover:bg-white"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       <section aria-label="Customer statistics" className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total Customers" value={initial.length} note="Registered accounts" />
+        <StatCard
+          label="Total Customers"
+          value={loading ? "…" : initial.length}
+          note="Registered accounts"
+        />
         <StatCard
           label="Recently Registered"
-          value={initial.filter(isRecentCustomer).length}
+          value={loading ? "…" : initial.filter(isRecentCustomer).length}
           note="Last 30 days"
         />
         <StatCard
           label="Active Customers"
-          value={initial.filter(isActiveCustomer).length}
+          value={loading ? "…" : initial.filter(isActiveCustomer).length}
           note="Ordered in last 60 days"
         />
       </section>
@@ -173,7 +253,11 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                 {visible.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-5 py-12 text-center text-muted">
-                      No customers match your filters.
+                      {loading
+                        ? "Loading customers…"
+                        : loadError
+                          ? "Customer data is unavailable."
+                          : "No customers match your filters."}
                     </td>
                   </tr>
                 )}
@@ -183,7 +267,7 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                     key={c.id}
                     onClick={() => setSelectedId(c.id)}
                     className={`cursor-pointer transition hover:bg-paper ${
-                      c.id === selectedId ? "bg-cream/60" : ""
+                      c.id === selected?.id ? "bg-cream/60" : ""
                     }`}
                   >
                     <td className="px-5 py-4">
@@ -195,7 +279,9 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                         </div>
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-4 text-ink">{c.phone}</td>
+                    <td className="whitespace-nowrap px-5 py-4 text-ink">
+                      {formatPhoneNumber(c.phone) || "—"}
+                    </td>
                     <td className="whitespace-nowrap px-5 py-4 text-ink">
                       {dateFmt.format(new Date(c.registered))}
                     </td>
@@ -235,12 +321,12 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                   <h2 className="mt-4 font-slab text-lg font-semibold text-forest-deep">
                     {selected.name}
                   </h2>
-                  <p className="mt-1 text-xs text-muted">{selected.email}</p>
+                  <p className="mt-1 text-xs text-muted">{selected.email || "—"}</p>
                 </div>
 
                 <dl className="mt-6 border-t border-line pt-4 text-[13px]">
                   {[
-                    ["Phone", selected.phone],
+                    ["Phone", formatPhoneNumber(selected.phone) || "—"],
                     ["Registered", dateFmt.format(new Date(selected.registered))],
                     ["Total Orders", String(selected.orders)],
                     ["Wishlist Items", String(selected.wishlist)],
@@ -253,13 +339,6 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
                   ))}
                 </dl>
 
-                <Link
-                  href={`/admin/messages?customer=${selected.id}`}
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-control bg-forest-deep py-3.5 text-sm font-semibold text-white transition hover:bg-forest"
-                >
-                  <MessageSquare className="size-4" aria-hidden="true" />
-                  Open Communication
-                </Link>
               </section>
 
               <section className="overflow-hidden rounded-card border border-line bg-white shadow-card">
@@ -299,7 +378,11 @@ export default function CustomersManager({ initial }: { initial: AdminCustomer[]
             </>
           ) : (
             <section className="rounded-card border border-line bg-white p-8 text-center text-sm text-muted shadow-card">
-              Select a customer to see their profile.
+              {loading
+                ? "Loading customer profiles…"
+                : loadError
+                  ? "Customer profiles are unavailable."
+                  : "Select a customer to see their profile."}
             </section>
           )}
         </div>

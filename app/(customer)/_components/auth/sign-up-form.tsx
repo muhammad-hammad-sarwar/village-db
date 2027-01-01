@@ -6,7 +6,11 @@ import { useState } from "react";
 import { Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { destinationAfterAuth } from "@/lib/authRedirect";
-import { isValidPhone, normalizePhone } from "@/lib/phone";
+import {
+  formatPhoneNumber,
+  isValidPhone,
+  normalizePhone,
+} from "@/lib/phone";
 import FormField from "./FormField";
 
 type Errors = {
@@ -22,6 +26,7 @@ export default function SignUpForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(false);
   const [sentTo, setSentTo] = useState("");
+  const [phoneInput, setPhoneInput] = useState("");
 
   async function onSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -124,7 +129,12 @@ export default function SignUpForm() {
         type="tel"
         autoComplete="tel"
         placeholder="(555) 123-4567"
-        hint="We'll use this to reach you about your orders."
+        hint="Enter a 10-digit US phone number."
+        value={phoneInput}
+        maxLength={14}
+        onChange={(event) =>
+          setPhoneInput(formatPhoneNumber(event.target.value))
+        }
         error={errors.phone}
         required
       />

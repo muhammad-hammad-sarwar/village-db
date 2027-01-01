@@ -1,13 +1,17 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { BasketIcon } from "../ui/icons";
 import Field, { controlClass } from "../ui/Field";
 import CheckoutStep from "./CheckoutStep";
 import { createClient } from "@/lib/supabase/client";
-import { isValidPhone, normalizePhone } from "@/lib/phone";
+import {
+  formatPhoneNumber,
+  isValidPhone,
+  normalizePhone,
+} from "@/lib/phone";
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { clearCart } from "@/features/cart/cartSlice";
 import { selectCartItems } from "@/features/cart/cartSelectors";
@@ -36,6 +40,52 @@ export default function CheckoutForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadContactDetails() {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.getUser();
+      if (!active) return;
+      if (error || !data.user) {
+        setErrorMsg(
+          "Couldn't load your saved contact details. Please enter them below.",
+        );
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name, phone")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (!active) return;
+      if (profileError) {
+        setErrorMsg(
+          "Couldn't load your saved contact details. Please enter them below.",
+        );
+      }
+      setFullName(
+        profile?.full_name ?? String(data.user.user_metadata?.full_name ?? ""),
+      );
+      setPhoneInput(
+        formatPhoneNumber(
+          profile?.phone ?? String(data.user.user_metadata?.phone ?? ""),
+        ),
+      );
+      setEmail(data.user.email ?? "");
+    }
+
+    void loadContactDetails();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -173,6 +223,8 @@ export default function CheckoutForm() {
               maxLength={100}
               autoComplete="name"
               placeholder="e.g. Jordan Smith"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
               aria-invalid={invalid("fullName")}
               aria-describedby={err("fullName")}
               className={controlClass}
@@ -193,7 +245,12 @@ export default function CheckoutForm() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="e.g. 0300 1234567"
+                maxLength={14}
+                placeholder="(555) 123-4567"
+                value={phoneInput}
+                onChange={(event) =>
+                  setPhoneInput(formatPhoneNumber(event.target.value))
+                }
                 aria-invalid={invalid("phone")}
                 aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
                 className={controlClass}
@@ -213,6 +270,8 @@ export default function CheckoutForm() {
                 maxLength={320}
                 autoComplete="email"
                 placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={invalid("email")}
                 aria-describedby={err("email")}
                 className={controlClass}
