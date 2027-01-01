@@ -61,7 +61,11 @@ function pageList(current: number, total: number): (number | "…")[] {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
   const pages: (number | "…")[] = [1];
   if (current > 3) pages.push("…");
-  for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) {
+  for (
+    let p = Math.max(2, current - 1);
+    p <= Math.min(total - 1, current + 1);
+    p++
+  ) {
     pages.push(p);
   }
   if (current < total - 2) pages.push("…");
@@ -116,7 +120,9 @@ export default function ProductsTable({ rows }: { rows: ProductRow[] }) {
       (r) =>
         (category === "all" || r.category === category) &&
         (availability === "all" || r.availability === availability) &&
-        (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)),
+        (!q ||
+          r.name.toLowerCase().includes(q) ||
+          r.id.toLowerCase().includes(q)),
     );
     return list.sort((a, b) => {
       switch (sort) {
@@ -253,7 +259,7 @@ export default function ProductsTable({ rows }: { rows: ProductRow[] }) {
                 <td className="px-5 py-3.5">
                   <div className="flex items-center justify-end gap-1 text-muted">
                     <Link
-                      href={p.href}
+                      href={`products/${p.id}/edit`}
                       aria-label={`Edit ${p.name}`}
                       className="rounded-control p-2 transition hover:bg-cream hover:text-forest-deep"
                     >

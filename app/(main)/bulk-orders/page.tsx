@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Hero, { HeroMedia, Eyebrow } from "../../_components/common/Hero";
+import { ArrowRight } from "lucide-react";
 
 const categories = [
   {
@@ -230,7 +231,7 @@ export default function BulkOrdersPage() {
 
                   <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest transition-colors group-hover:text-maroon">
                     Explore
-                    <Arrow />
+                    <ArrowRight size={18} />
                   </span>
                 </div>
               </Link>
@@ -551,7 +552,7 @@ export default function BulkOrdersPage() {
                   className="flex w-full items-center justify-center gap-3 rounded-pill bg-forest px-6 py-4 text-sm font-semibold text-white shadow-card transition-all hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
                 >
                   Submit Bulk Order Request
-                  <Arrow />
+                  <ArrowRight size={18} />
                 </button>
 
                 <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-muted">
@@ -827,27 +828,6 @@ function IllustrationBox({ color }: { color: string }) {
     >
       <div className="h-5 w-7 rounded-sm bg-white/75" />
     </div>
-  );
-}
-
-/* =============================================================
-   ICONS
-============================================================= */
-
-function Arrow() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      fill="none"
-      className="size-4"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 10h12M10 4l6 6-6 6" />
-    </svg>
   );
 }
 
