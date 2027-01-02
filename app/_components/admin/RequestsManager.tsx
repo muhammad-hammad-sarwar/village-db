@@ -11,6 +11,7 @@ import FilterSelect from "@/app/_components/admin/FilterSelect";
 import Pagination from "@/app/_components/admin/Pagination";
 import RequestStatusBadge from "@/app/_components/admin/RequestStatusBadge";
 import StatCard from "@/app/_components/admin/StatCard";
+import BulkRequestsManager from "@/app/_components/admin/BulkRequestsManager";
 import {
   REQUEST_STATUS_LABELS,
   type ProductRequestRow,
@@ -19,7 +20,7 @@ import {
   type WishlistSavesRow,
 } from "@/types/productRequests";
 
-type Tab = "requests" | "wishlist";
+type Tab = "requests" | "wishlist" | "bulk";
 
 const longDate = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -59,12 +60,11 @@ const STATUS_ACTIONS: {
 const PAGE_SIZES = [10, 20, 50];
 
 function productHref(p: { category: string; name: string }) {
-  return `/shop/${p.category?.replace(/&/g, "")
+  return `/shop/${p.category
+    ?.replace(/&/g, "")
     .trim()
     .replace(/\s+/g, "-")
-    .toLowerCase()}/${p.name?.trim()
-    .replace(/\s+/g, "-")
-    .toLowerCase()}`;
+    .toLowerCase()}/${p.name?.trim().replace(/\s+/g, "-").toLowerCase()}`;
 }
 
 export default function RequestsManager() {
@@ -104,9 +104,12 @@ export default function RequestsManager() {
     const q = safeSearchQuery(query);
     let request = supabase
       .from("product_requests")
-      .select("*, catalog_product:products(id, name, category, price, is_active)", {
-        count: "exact",
-      })
+      .select(
+        "*, catalog_product:products(id, name, category, price, is_active)",
+        {
+          count: "exact",
+        },
+      )
       .order("created_at", { ascending: false });
 
     // The sanitizer allowlists letters/digits/space/@/. — safe to embed in
@@ -254,21 +257,27 @@ export default function RequestsManager() {
       setSaving(false);
 
       if (error) {
-        toast.error(error.message === "JWT session is expired"
-          ? "Your session expired. Sign in again."
-          : `Update failed: ${error.message}`);
+        toast.error(
+          error.message === "JWT session is expired"
+            ? "Your session expired. Sign in again."
+            : `Update failed: ${error.message}`,
+        );
         return;
       }
 
       // Re-read the row so the catalogue embed + updated_at stay accurate.
       const { data } = await supabase
         .from("product_requests")
-        .select("*, catalog_product:products(id, name, category, price, is_active)")
+        .select(
+          "*, catalog_product:products(id, name, category, price, is_active)",
+        )
         .eq("id", id)
         .maybeSingle();
       if (data) {
         setRows((prev) =>
-          prev ? prev.map((r) => (r.id === id ? (data as ProductRequestRow) : r)) : prev,
+          prev
+            ? prev.map((r) => (r.id === id ? (data as ProductRequestRow) : r))
+            : prev,
         );
       }
       setRefreshKey((k) => k + 1);
@@ -323,6 +332,7 @@ export default function RequestsManager() {
           [
             ["requests", "Requested Products"],
             ["wishlist", "Customer Saved Wishlist"],
+            ["bulk", "Bulk Orders"],
           ] as const
         ).map(([value, label]) => (
           <button
@@ -342,7 +352,9 @@ export default function RequestsManager() {
         ))}
       </div>
 
-      {tab === "requests" ? (
+      {tab === "bulk" ? (
+        <BulkRequestsManager />
+      ) : tab === "requests" ? (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <section className="overflow-hidden rounded-card border border-line bg-white shadow-card">
             <div className="flex flex-wrap items-center gap-3 bg-cream/40 p-4">
@@ -373,11 +385,13 @@ export default function RequestsManager() {
                 }}
               >
                 <option value="all">All Statuses</option>
-                {(Object.keys(REQUEST_STATUS_LABELS) as RequestStatus[]).map((s) => (
-                  <option key={s} value={s}>
-                    {REQUEST_STATUS_LABELS[s]}
-                  </option>
-                ))}
+                {(Object.keys(REQUEST_STATUS_LABELS) as RequestStatus[]).map(
+                  (s) => (
+                    <option key={s} value={s}>
+                      {REQUEST_STATUS_LABELS[s]}
+                    </option>
+                  ),
+                )}
               </FilterSelect>
 
               <FilterSelect
@@ -402,7 +416,9 @@ export default function RequestsManager() {
                   <tr className="border-y border-line bg-cream/50 text-[10px] uppercase tracking-[0.14em] text-muted">
                     <th className="px-5 py-3.5 font-semibold">Product</th>
                     <th className="px-5 py-3.5 font-semibold">Description</th>
-                    <th className="px-5 py-3.5 font-semibold">Customer Email</th>
+                    <th className="px-5 py-3.5 font-semibold">
+                      Customer Email
+                    </th>
                     <th className="px-5 py-3.5 font-semibold">Phone</th>
                     <th className="px-5 py-3.5 font-semibold">Requested On</th>
                     <th className="px-5 py-3.5 font-semibold">Status</th>
@@ -414,7 +430,8 @@ export default function RequestsManager() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  {rows === null && rowError === null &&
+                  {rows === null &&
+                    rowError === null &&
                     [0, 1, 2].map((i) => (
                       <tr key={i} aria-hidden="true">
                         <td colSpan={9} className="px-5 py-4">
@@ -470,7 +487,9 @@ export default function RequestsManager() {
                             {r.description}
                           </span>
                         </td>
-                        <td className="px-5 py-4 text-ink">{r.customer_email}</td>
+                        <td className="px-5 py-4 text-ink">
+                          {r.customer_email}
+                        </td>
                         <td className="px-5 py-4 text-ink">
                           {r.customer_phone || "—"}
                         </td>
@@ -534,7 +553,11 @@ export default function RequestsManager() {
                       (current - 1) * pageSize + (rows?.length ?? 0)
                     } of ${total ?? 0} requests`}
               </p>
-              <Pagination page={current} totalPages={totalPages} onChange={setPage} />
+              <Pagination
+                page={current}
+                totalPages={totalPages}
+                onChange={setPage}
+              />
             </div>
           </section>
 
@@ -545,7 +568,9 @@ export default function RequestsManager() {
 
             {selected ? (
               <>
-                <p className="mt-2 text-xs text-muted">Selected: {selected.product_name}</p>
+                <p className="mt-2 text-xs text-muted">
+                  Selected: {selected.product_name}
+                </p>
 
                 <dl className="mt-4 divide-y divide-line text-[13px]">
                   {[
@@ -553,9 +578,15 @@ export default function RequestsManager() {
                     ["Description", selected.description],
                     ["Customer", selected.customer_email],
                     ["Phone", selected.customer_phone ?? "—"],
-                    ["Requested", longDate.format(new Date(selected.created_at))],
+                    [
+                      "Requested",
+                      longDate.format(new Date(selected.created_at)),
+                    ],
                   ].map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-6 py-3">
+                    <div
+                      key={label}
+                      className="flex justify-between gap-6 py-3"
+                    >
                       <dt className="text-muted">{label}</dt>
                       <dd className="min-w-0 text-right font-medium text-forest-deep">
                         {value}
@@ -579,7 +610,8 @@ export default function RequestsManager() {
                     <div className="mt-2 flex items-center justify-between gap-3 rounded-control border border-line bg-cream/40 px-3 py-2.5">
                       <div className="min-w-0 text-xs">
                         <p className="font-medium text-forest-deep">
-                          {selected.catalog_product?.name ?? selected.catalog_product_id}
+                          {selected.catalog_product?.name ??
+                            selected.catalog_product_id}
                         </p>
                         {selected.catalog_product && (
                           <p className="text-muted">
@@ -623,40 +655,40 @@ export default function RequestsManager() {
                       </div>
                       {productSearchResults !== null &&
                         productSearchResults.length === 0 && (
-                        <p className="mt-2 text-xs text-muted">
-                          No catalogue products match.
-                        </p>
-                      )}
+                          <p className="mt-2 text-xs text-muted">
+                            No catalogue products match.
+                          </p>
+                        )}
                       {productSearchResults !== null &&
                         productSearchResults.length > 0 && (
-                        <ul className="mt-2 divide-y divide-line rounded-control border border-line bg-white">
-                          {productSearchResults.map((p) => (
-                            <li key={p.id}>
-                              <button
-                                type="button"
-                                disabled={saving}
-                                onClick={() => {
-                                  setProductQuery("");
-                                  setProductResults(null);
-                                  patchRequest(
-                                    selected.id,
-                                    { catalog_product_id: p.id },
-                                    `Linked to ${p.name}`,
-                                  );
-                                }}
-                                className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-cream/60 disabled:cursor-wait disabled:opacity-50"
-                              >
-                                <span className="text-xs font-medium text-forest-deep">
-                                  {p.name}
-                                </span>
-                                <span className="text-[11px] text-muted">
-                                  {p.category}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
+                          <ul className="mt-2 divide-y divide-line rounded-control border border-line bg-white">
+                            {productSearchResults.map((p) => (
+                              <li key={p.id}>
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => {
+                                    setProductQuery("");
+                                    setProductResults(null);
+                                    patchRequest(
+                                      selected.id,
+                                      { catalog_product_id: p.id },
+                                      `Linked to ${p.name}`,
+                                    );
+                                  }}
+                                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left transition hover:bg-cream/60 disabled:cursor-wait disabled:opacity-50"
+                                >
+                                  <span className="text-xs font-medium text-forest-deep">
+                                    {p.name}
+                                  </span>
+                                  <span className="text-[11px] text-muted">
+                                    {p.category}
+                                  </span>
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       <p className="mt-2 text-[11px] text-muted">
                         Link only when the product is actually in the catalogue.
                       </p>
@@ -681,7 +713,9 @@ export default function RequestsManager() {
                 <div className="mt-3">
                   <button
                     type="button"
-                    disabled={saving || notesDraft === (selected.staff_notes ?? "")}
+                    disabled={
+                      saving || notesDraft === (selected.staff_notes ?? "")
+                    }
                     onClick={() =>
                       patchRequest(
                         selected.id,
@@ -760,7 +794,10 @@ export default function RequestsManager() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {saves.map((w) => (
-                    <tr key={w.product_id} className="transition hover:bg-paper">
+                    <tr
+                      key={w.product_id}
+                      className="transition hover:bg-paper"
+                    >
                       <td className="px-5 py-4 font-semibold text-forest-deep">
                         {w.product}
                       </td>

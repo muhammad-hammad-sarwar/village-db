@@ -1,8 +1,7 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import Hero, { HeroMedia, Eyebrow } from "../../_components/common/Hero";
-import { ArrowRight } from "lucide-react";
+import BulkOrderForm from "../../_components/bulk/BulkOrderForm";
 
 const categories = [
   {
@@ -68,7 +67,7 @@ const steps = [
     number: "03",
     title: "We Contact You",
     description:
-      "We'll get in touch to discuss the order, pricing and pickup or delivery arrangements.",
+      "We'll get in touch to discuss the order, pricing and pickup arrangements.",
     icon: "phone",
   },
 ];
@@ -94,72 +93,7 @@ const benefits = [
   },
 ];
 
-const productCategories = [
-  "Snacks & Candy",
-  "Groceries",
-  "Personal Care",
-  "Baby Essentials",
-  "Fresh Deli",
-  "Drinks & Beverages",
-  "Other",
-];
-
-type ProductRow = {
-  id: number;
-  name: string;
-  category: string;
-  quantity: string;
-  unit: string;
-};
-
-// export const metadata: Metadata = { title: "Bulk Orders" };
-
-// TODO: Change the initial product id
-const initialProduct = (): ProductRow => ({
-  id: 1,
-  name: "",
-  category: "",
-  quantity: "1",
-  unit: "",
-});
-
 export default function BulkOrdersPage() {
-  const [products, setProducts] = useState<ProductRow[]>([initialProduct()]);
-
-  const [deliveryMethod, setDeliveryMethod] = useState("pickup");
-
-  const addProduct = () => {
-    setProducts((prev) => [...prev, initialProduct()]);
-  };
-
-  const removeProduct = (id: number) => {
-    setProducts((prev) => prev.filter((product) => product.id !== id));
-  };
-
-  const updateProduct = (
-    id: number,
-    field: keyof ProductRow,
-    value: string,
-  ) => {
-    setProducts((prev) =>
-      prev.map((product) =>
-        product.id === id ? { ...product, [field]: value } : product,
-      ),
-    );
-  };
-
-  const handleSubmit = (event: React.SyntheticEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    // Connect this handler to your bulk-order API.
-    // The form is currently frontend-only.
-    console.log({
-      customer: Object.fromEntries(new FormData(event.currentTarget).entries()),
-      products,
-      deliveryMethod,
-    });
-  };
-
   return (
     <>
       {/* =========================================================
@@ -231,7 +165,7 @@ export default function BulkOrdersPage() {
 
                   <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-forest transition-colors group-hover:text-maroon">
                     Explore
-                    <ArrowRight size={18} />
+                    <Arrow />
                   </span>
                 </div>
               </Link>
@@ -304,264 +238,7 @@ export default function BulkOrdersPage() {
               </p>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-              className="rounded-panel border border-line bg-white p-5 shadow-card sm:p-8 lg:p-10"
-            >
-              {/* A. CUSTOMER INFORMATION */}
-
-              <FormSection
-                letter="A"
-                title="Customer Information"
-                description="Let us know how we can reach you."
-              >
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <FormField label="Full Name" required>
-                    <input
-                      name="fullName"
-                      required
-                      type="text"
-                      placeholder="e.g. Jordan Smith"
-                      className="form-input"
-                    />
-                  </FormField>
-
-                  <FormField label="Mobile Phone Number" required>
-                    <input
-                      name="phone"
-                      required
-                      type="tel"
-                      placeholder="(555) 123-4567"
-                      className="form-input"
-                    />
-                    <p className="mt-2 text-xs text-muted">
-                      We may contact you by phone or text to discuss your
-                      request.
-                    </p>
-                  </FormField>
-
-                  <FormField label="Email Address">
-                    <input
-                      name="email"
-                      type="email"
-                      placeholder="you@example.com"
-                      className="form-input"
-                    />
-                  </FormField>
-
-                  <FormField label="Business or Organization Name">
-                    <input
-                      name="organization"
-                      type="text"
-                      placeholder="e.g. Smith Family Gathering"
-                      className="form-input"
-                    />
-                  </FormField>
-                </div>
-              </FormSection>
-
-              <FormDivider />
-
-              {/* B. PRODUCTS */}
-
-              <FormSection
-                letter="B"
-                title="What Would You Like to Order?"
-                description="Add the products and quantities you're interested in."
-              >
-                <div className="space-y-4">
-                  {products.map((product, index) => (
-                    <div
-                      key={product.id}
-                      className="rounded-control border border-line bg-paper/70 p-4 sm:p-5"
-                    >
-                      <div className="mb-4 flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-forest">
-                          Product {index + 1}
-                        </span>
-
-                        {products.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => removeProduct(product.id)}
-                            className="text-xs font-semibold text-maroon transition-colors hover:text-maroon-deep"
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <FormField label="Product Name / Description">
-                          <input
-                            type="text"
-                            required
-                            value={product.name}
-                            onChange={(e) =>
-                              updateProduct(product.id, "name", e.target.value)
-                            }
-                            placeholder="e.g. Classic Chocolate Bar"
-                            className="form-input bg-white"
-                          />
-                        </FormField>
-
-                        <FormField label="Category">
-                          <select
-                            required
-                            value={product.category}
-                            onChange={(e) =>
-                              updateProduct(
-                                product.id,
-                                "category",
-                                e.target.value,
-                              )
-                            }
-                            className="form-input bg-white"
-                          >
-                            <option value="">Select category</option>
-                            {productCategories.map((category) => (
-                              <option key={category} value={category}>
-                                {category}
-                              </option>
-                            ))}
-                          </select>
-                        </FormField>
-
-                        <FormField label="Quantity">
-                          <input
-                            type="number"
-                            min="1"
-                            required
-                            value={product.quantity}
-                            onChange={(e) =>
-                              updateProduct(
-                                product.id,
-                                "quantity",
-                                e.target.value,
-                              )
-                            }
-                            className="form-input bg-white"
-                          />
-                        </FormField>
-
-                        <FormField label="Unit">
-                          <select
-                            required
-                            value={product.unit}
-                            onChange={(e) =>
-                              updateProduct(product.id, "unit", e.target.value)
-                            }
-                            className="form-input bg-white"
-                          >
-                            <option value="">Select unit</option>
-                            {[
-                              "Pieces",
-                              "Packs",
-                              "Boxes",
-                              "Cases",
-                              "Bottles",
-                              "Bags",
-                              "Dozens",
-                              "Pounds",
-                              "Other",
-                            ].map((unit) => (
-                              <option key={unit} value={unit}>
-                                {unit}
-                              </option>
-                            ))}
-                          </select>
-                        </FormField>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={addProduct}
-                  className="mt-5 inline-flex items-center gap-2 rounded-pill border border-forest/30 px-5 py-2.5 text-sm font-semibold text-forest transition-all hover:border-forest hover:bg-forest hover:text-white"
-                >
-                  <span className="text-lg leading-none">+</span>
-                  Add Another Product
-                </button>
-
-                <p className="mt-4 text-xs leading-relaxed text-muted">
-                  Not sure of the exact product name? Describe what you&apos;re
-                  looking for in the additional details below.
-                </p>
-              </FormSection>
-
-              <FormDivider />
-
-              {/* C. DELIVERY */}
-
-              <FormSection
-                letter="C"
-                title="How Would You Like to Receive Your Order?"
-                description="Choose your preferred fulfillment method."
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <DeliveryOption
-                    selected={deliveryMethod === "pickup"}
-                    onClick={() => setDeliveryMethod("pickup")}
-                    title="Store Pickup"
-                    description="Collect your order from the store. Pickup arrangements will be confirmed by our team."
-                    icon="store"
-                  />
-
-                  <DeliveryOption
-                    selected={deliveryMethod === "delivery"}
-                    onClick={() => setDeliveryMethod("delivery")}
-                    title="Local Delivery"
-                    description="Request local delivery. Availability and any applicable charges will be confirmed by our team."
-                    icon="truck"
-                  />
-                </div>
-
-                <input
-                  type="hidden"
-                  name="deliveryMethod"
-                  value={deliveryMethod}
-                />
-              </FormSection>
-
-              <FormDivider />
-
-              {/* D. ADDITIONAL DETAILS */}
-
-              <FormSection
-                letter="D"
-                title="Anything Else We Should Know?"
-                description="Share any special requirements or preferences."
-              >
-                <FormField label="Additional Details">
-                  <textarea
-                    name="additionalDetails"
-                    rows={5}
-                    placeholder="Tell us about your order, preferred quantities, timing or any special requirements..."
-                    className="form-input min-h-32 resize-y"
-                  />
-                </FormField>
-              </FormSection>
-
-              {/* SUBMIT */}
-
-              <div className="mt-9 border-t border-line pt-7">
-                <button
-                  type="submit"
-                  className="flex w-full items-center justify-center gap-3 rounded-pill bg-forest px-6 py-4 text-sm font-semibold text-white shadow-card transition-all hover:bg-forest-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest"
-                >
-                  Submit Bulk Order Request
-                  <ArrowRight size={18} />
-                </button>
-
-                <p className="mx-auto mt-4 max-w-xl text-center text-xs leading-relaxed text-muted">
-                  Submitting this form does not guarantee product availability
-                  or confirm a final order. Our team will review your request
-                  and contact you.
-                </p>
-              </div>
-            </form>
+            <BulkOrderForm />
           </div>
         </div>
       </section>
@@ -603,117 +280,6 @@ export default function BulkOrdersPage() {
         </div>
       </section>
     </>
-  );
-}
-
-/* =============================================================
-   REUSABLE FORM COMPONENTS
-============================================================= */
-
-function FormSection({
-  letter,
-  title,
-  description,
-  children,
-}: {
-  letter: string;
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="mb-6 flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cream font-slab font-semibold text-forest">
-          {letter}
-        </span>
-
-        <div>
-          <h3 className="font-slab text-lg font-semibold text-forest-deep">
-            {title}
-          </h3>
-
-          {description && (
-            <p className="mt-1 text-sm text-muted">{description}</p>
-          )}
-        </div>
-      </div>
-
-      {children}
-    </section>
-  );
-}
-
-function FormField({
-  label,
-  required,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-forest-deep">
-        {label}
-        {required && <span className="ml-1 text-maroon">*</span>}
-      </span>
-      {children}
-    </label>
-  );
-}
-
-function FormDivider() {
-  return <div className="my-9 border-t border-line" />;
-}
-
-function DeliveryOption({
-  selected,
-  onClick,
-  title,
-  description,
-  icon,
-}: {
-  selected: boolean;
-  onClick: () => void;
-  title: string;
-  description: string;
-  icon: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={`relative flex gap-4 rounded-control border p-5 text-left transition-all duration-200 ${
-        selected
-          ? "border-forest bg-mist/40 ring-1 ring-forest"
-          : "border-line bg-paper hover:border-forest/40"
-      }`}
-    >
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-white text-forest">
-        <StepIcon type={icon} />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <h4 className="font-semibold text-forest-deep">{title}</h4>
-
-          <span
-            className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
-              selected ? "border-forest bg-forest" : "border-muted/50"
-            }`}
-          >
-            {selected && <span className="size-1.5 rounded-full bg-white" />}
-          </span>
-        </div>
-
-        <p className="mt-2 text-xs leading-relaxed text-muted sm:text-sm">
-          {description}
-        </p>
-      </div>
-    </button>
   );
 }
 
@@ -831,6 +397,27 @@ function IllustrationBox({ color }: { color: string }) {
   );
 }
 
+/* =============================================================
+   ICONS
+============================================================= */
+
+function Arrow() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 20 20"
+      fill="none"
+      className="size-4"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 10h12M10 4l6 6-6 6" />
+    </svg>
+  );
+}
+
 function StepIcon({ type }: { type: string }) {
   const common = {
     className: "size-6",
@@ -858,20 +445,6 @@ function StepIcon({ type }: { type: string }) {
       <svg viewBox="0 0 24 24" {...common}>
         <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
         <path d="M9 6h6M11 18h2" />
-      </svg>
-    ),
-    store: (
-      <svg viewBox="0 0 24 24" {...common}>
-        <path d="M3 10h18l-2-6H5l-2 6Z" />
-        <path d="M5 10v10h14V10M9 20v-6h6v6" />
-        <path d="M3 10a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" />
-      </svg>
-    ),
-    truck: (
-      <svg viewBox="0 0 24 24" {...common}>
-        <path d="M2 5h13v12H2zM15 9h4l3 4v4h-7z" />
-        <circle cx="6" cy="19" r="2" />
-        <circle cx="18" cy="19" r="2" />
       </svg>
     ),
   };

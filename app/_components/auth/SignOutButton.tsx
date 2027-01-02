@@ -3,13 +3,17 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { clearBulkDraft } from "@/features/bulkRequests/clearDraft";
 
 type Props = {
   className?: string;
   children?: ReactNode;
 };
 
-export default function SignOutButton({ className, children = "Sign out" }: Props) {
+export default function SignOutButton({
+  className,
+  children = "Sign out",
+}: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -17,6 +21,7 @@ export default function SignOutButton({ className, children = "Sign out" }: Prop
     if (busy) return;
     setBusy(true);
     await createClient().auth.signOut();
+    clearBulkDraft();
     router.replace("/");
     router.refresh();
   }
